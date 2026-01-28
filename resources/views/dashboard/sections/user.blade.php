@@ -1,0 +1,87 @@
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- My Equipment -->
+    <div class="lg:col-span-2 bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <i class="fas fa-briefcase text-blue-600"></i>{{ session('locale') === 'en' ? 'My Borrowed Equipment' : 'Alat yang Saya Pinjam' }}
+        </h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="border-b border-gray-200">
+                    <tr>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Equipment' : 'Alat' }}</th>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Borrowed Date' : 'Tanggal Pinjam' }}</th>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Due Date' : 'Jatuh Tempo' }}</th>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Status' : 'Status' }}</th>
+                    </tr>
+                </thead>
+                <tbody id="my-equipment">
+                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                        <td colspan="4" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'Loading...' : 'Memuat...' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <i class="fas fa-clipboard-list text-blue-600"></i>{{ session('locale') === 'en' ? 'Your Info' : 'Info Anda' }}
+        </h2>
+        <div class="space-y-3 text-sm">
+            <div class="flex justify-between">
+                <span class="text-gray-600">{{ session('locale') === 'en' ? 'User' : 'Pengguna' }}:</span>
+                <span class="font-semibold text-gray-900">{{ auth()->user()->name }}</span>
+            </div>
+            <div class="flex justify-between border-t pt-3">
+                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Email' : 'Email' }}:</span>
+                <span class="font-semibold text-gray-900">{{ auth()->user()->email }}</span>
+            </div>
+            <div class="flex justify-between border-t pt-3">
+                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Role' : 'Peran' }}:</span>
+                <span class="font-semibold text-gray-900">{{ auth()->user()->role->name }}</span>
+            </div>
+            <div class="flex justify-between border-t pt-3">
+                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Status' : 'Status' }}:</span>
+                <span class="font-semibold {{ auth()->user()->is_active ? 'text-green-600' : 'text-red-600' }}">
+                    {{ auth()->user()->is_active ? (session('locale') === 'en' ? 'Active' : 'Aktif') : (session('locale') === 'en' ? 'Inactive' : 'Nonaktif') }}
+                </span>
+            </div>
+        </div>
+
+        <div class="mt-6 pt-6 border-t space-y-2">
+            <a href="{{ route('profile.edit') }}" class="block w-full bg-blue-600 text-white text-center py-2 rounded-lg hover:bg-blue-700 transition text-sm font-medium">
+                <i class="fas fa-edit mr-2"></i>{{ session('locale') === 'en' ? 'Edit Profile' : 'Edit Profil' }}
+            </a>
+            <a href="{{ route('reports.index') }}" class="block w-full bg-gray-600 text-white text-center py-2 rounded-lg hover:bg-gray-700 transition text-sm font-medium">
+                <i class="fas fa-file-alt mr-2"></i>{{ session('locale') === 'en' ? 'My Reports' : 'Laporan Saya' }}
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        axios.get('/web-api/dashboard')
+            .then(response => {
+                const data = response.data.data;
+
+                const eqHtml = (data.user_borrowed_equipment || []).map(eq => `
+                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                        <td class="py-2 px-3 text-gray-900 font-medium">${eq.equipment_name}</td>
+                        <td class="py-2 px-3 text-gray-600">${new Date(eq.borrowed_date).toLocaleDateString()}</td>
+                        <td class="py-2 px-3 text-gray-600">${eq.due_date}</td>
+                        <td class="py-2 px-3">
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">{{ session('locale') === 'en' ? 'Borrowed' : 'Dipinjam' }}</span>
+                        </td>
+                    </tr>
+                `).join('');
+
+                document.getElementById('my-equipment').innerHTML = eqHtml ||
+                    '<tr class="border-b border-gray-100"><td colspan="4" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'No borrowed equipment' : 'Belum ada alat yang dipinjam' }}</td></tr>';
+            })
+            .catch(error => {
+                console.error('Failed to load dashboard data:', error);
+            });
+    });
+</script>
