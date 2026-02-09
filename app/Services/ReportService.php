@@ -8,6 +8,7 @@ use App\Models\ReturnDetail;
 use App\Models\Equipment;
 use Illuminate\Support\Facades\DB;
 use App\Models\AuditLog;
+use Illuminate\Support\Facades\Storage;
 
 class ReportService{
     public function generateReport($reportType, $startDate, $endDate): array{
@@ -20,7 +21,7 @@ class ReportService{
                 case 'return':
                     return ['success' => true, 'data' => $this->buildReturnReport($startDate, $endDate, $isEn)];
                 case 'inventory':
-                    return ['success' => true, 'data' => $this->buildInventoryReport($isEn)];
+                    return ['success' => true, 'data' => $this->buildInventoryReport([], $isEn)];
                 case 'damage':
                     return ['success' => true, 'data' => $this->buildDamageReport($startDate, $endDate, $isEn)];
                 case 'audit':
@@ -52,6 +53,18 @@ class ReportService{
 
     public function getInventoryReport(): array{
         return $this->generateReport('inventory', null, null);
+    }
+
+    public function getInventoryReportWithFilters(array $filters): array{
+        try {
+            $isEn = session('locale') === 'en';
+            return ['success' => true, 'data' => $this->buildInventoryReport($filters, $isEn)];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ];
+        }
     }
 
     public function exportReport($reportType, $startDate, $endDate, $format = 'csv'){
@@ -123,7 +136,7 @@ class ReportService{
 
     private function buildBorrowingReport($startDate, $endDate, $isEn): array
     {
-        $query = BorrowingTransaction::with(['borrower', 'officer', 'details.equipment']);
+        $query = BorrowingTransaction::with(['borrower', 'officer', 'details.equipment.type']);
         if (!empty($startDate)) {
             $query->whereDate('borrow_date', '>=', $startDate);
         }
@@ -131,21 +144,21 @@ class ReportService{
             $query->whereDate('borrow_date', '<=', $endDate);
         }
 
-        $rows = $query->latest('borrow_date')->get()->map(function ($tx, $index) use ($isEn) {
-            $equipmentNames = $tx->details->map(fn($d) => $d->equipment?->name)->filter()->implode(', ');
-            $statusLabel = $tx->status === 'returned'
-                ? ($isEn ? 'Returned' : 'Dikembalikan')
-                : ($isEn ? 'Borrowed' : 'Dipinjam');
+        $rows = $query->latest('borrow_date')->get()->map(function ($tx, $index) {
+            $details = $tx->details ?? collect();
+            $equipmentNames = $details->map(fn($d) => $d->equipment?->name)->filter()->implode(', ');
+            $equipmentTypes = $details->map(fn($d) => $d->equipment?->type?->name)->filter()->implode(', ');
+            $equipmentCodes = $details->map(fn($d) => $d->equipment?->code)->filter()->implode(', ');
 
             return [
                 $index + 1,
-                $tx->transaction_code,
+                $tx->transaction_code ?? '-',
                 $tx->borrower?->name ?? '-',
                 $tx->officer?->name ?? '-',
                 optional($tx->borrow_date)->toDateString() ?? '-',
-                optional($tx->expected_return_date)->toDateString() ?? '-',
-                $statusLabel,
-                $equipmentNames ?: '-'
+                $equipmentNames ?: '-',
+                $equipmentTypes ?: '-',
+                $equipmentCodes ?: '-'
             ];
         })->toArray();
 
@@ -156,9 +169,9 @@ class ReportService{
                 $isEn ? 'Borrower' : 'Peminjam',
                 $isEn ? 'Officer' : 'Petugas',
                 $isEn ? 'Borrow Date' : 'Tanggal Pinjam',
-                $isEn ? 'Due Date' : 'Tanggal Kembali',
-                $isEn ? 'Status' : 'Status',
-                $isEn ? 'Equipment' : 'Alat'
+                $isEn ? 'Equipment Name' : 'Nama Alat',
+                $isEn ? 'Equipment Type' : 'Tipe Alat',
+                $isEn ? 'Equipment Code' : 'Kode Alat'
             ],
             'rows' => $rows
         ];
@@ -166,7 +179,7 @@ class ReportService{
 
     private function buildReturnReport($startDate, $endDate, $isEn): array
     {
-        $query = ReturnTransaction::with(['borrowingTransaction.borrower', 'receiverOfficer', 'details.equipment']);
+        $query = ReturnTransaction::with(['borrowingTransaction.borrower', 'receiverOfficer', 'details.equipment.type']);
         if (!empty($startDate)) {
             $query->whereDate('return_date', '>=', $startDate);
         }
@@ -174,43 +187,68 @@ class ReportService{
             $query->whereDate('return_date', '<=', $endDate);
         }
 
-        $rows = $query->latest('return_date')->get()->map(function ($tx, $index) use ($isEn) {
-            $equipmentNames = $tx->details->map(fn($d) => $d->equipment?->name)->filter()->implode(', ');
-            $condition = $tx->details->map(fn($d) => $d->returned_condition)->filter()->implode(', ');
+        $rows = $query->latest('return_date')->get()->map(function ($tx, $index) {
+            $details = $tx->details ?? collect();
+            $equipmentNames = $details->map(fn($d) => $d->equipment?->name)->filter()->implode(', ');
+            $equipmentTypes = $details->map(fn($d) => $d->equipment?->type?->name)->filter()->implode(', ');
+            $equipmentCodes = $details->map(fn($d) => $d->equipment?->code)->filter()->implode(', ');
+            $condition = $details->map(fn($d) => $d->returned_condition)->filter()->implode(', ');
 
             return [
                 $index + 1,
-                $tx->transaction_code,
-                $tx->borrowingTransaction?->transaction_code ?? '-',
+                $tx->transaction_code ?? '-',
                 $tx->borrowingTransaction?->borrower?->name ?? '-',
                 $tx->receiverOfficer?->name ?? '-',
                 optional($tx->return_date)->toDateString() ?? '-',
-                $tx->status ?? '-',
                 $equipmentNames ?: '-',
-                $condition ?: '-'
+                $condition ?: '-',
+                $equipmentTypes ?: '-',
+                $equipmentCodes ?: '-'
             ];
         })->toArray();
 
         return [
             'columns' => [
                 $isEn ? 'No' : 'No',
-                $isEn ? 'Return Code' : 'Kode Pengembalian',
-                $isEn ? 'Borrowing Code' : 'Kode Peminjaman',
+                $isEn ? 'Return Code' : 'Kode Transaksi',
                 $isEn ? 'Borrower' : 'Peminjam',
-                $isEn ? 'Receiver' : 'Penerima',
+                $isEn ? 'Officer' : 'Petugas',
                 $isEn ? 'Return Date' : 'Tanggal Kembali',
-                $isEn ? 'Status' : 'Status',
-                $isEn ? 'Equipment' : 'Alat',
-                $isEn ? 'Condition' : 'Kondisi'
+                $isEn ? 'Equipment Name' : 'Nama Alat',
+                $isEn ? 'Status' : 'Status Alat',
+                $isEn ? 'Equipment Type' : 'Tipe Alat',
+                $isEn ? 'Equipment Code' : 'Kode Alat'
             ],
             'rows' => $rows
         ];
     }
 
-    private function buildInventoryReport($isEn): array
+    private function buildInventoryReport(array $filters, $isEn): array
     {
-        $rows = Equipment::with(['type', 'status'])
-            ->latest('created_at')
+        $query = Equipment::with(['type', 'status']);
+
+        if (!empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('code', 'like', '%' . $search . '%')
+                    ->orWhere('location', 'like', '%' . $search . '%')
+                    ->orWhere('serial_number', 'like', '%' . $search . '%')
+                    ->orWhereHas('type', function ($typeQuery) use ($search) {
+                        $typeQuery->where('name', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        if (!empty($filters['type_id'])) {
+            $query->where('type_id', $filters['type_id']);
+        }
+
+        if (!empty($filters['status_id'])) {
+            $query->where('status_id', $filters['status_id']);
+        }
+
+        $rows = $query->latest('created_at')
             ->get()
             ->map(function ($eq, $index) {
                 return [
@@ -240,7 +278,11 @@ class ReportService{
 
     private function buildDamageReport($startDate, $endDate, $isEn): array
     {
-        $query = ReturnDetail::with(['equipment', 'returnTransaction.borrowingTransaction.borrower']);
+        $query = ReturnDetail::with([
+            'equipment.type',
+            'returnTransaction.borrowingTransaction.borrower',
+            'returnTransaction.receiverOfficer'
+        ]);
         $query->where('is_damaged', true);
 
         if (!empty($startDate) || !empty($endDate)) {
@@ -254,26 +296,51 @@ class ReportService{
             });
         }
 
-        $rows = $query->latest('created_at')->get()->map(function ($detail, $index) {
+        $rowsMeta = $query->latest('created_at')->get()->map(function ($detail) {
             $returnTx = $detail->returnTransaction;
+            $photoPaths = [];
+            if (is_string($detail->damage_photo_path)) {
+                $decoded = json_decode($detail->damage_photo_path, true);
+                $photoPaths = is_array($decoded) ? $decoded : [$detail->damage_photo_path];
+            } elseif (is_array($detail->damage_photo_path)) {
+                $photoPaths = $detail->damage_photo_path;
+            }
+            $firstPhoto = $photoPaths[0] ?? null;
+            $photoUrl = $firstPhoto ? Storage::url($firstPhoto) : null;
             return [
-                $index + 1,
-                $detail->equipment?->name ?? '-',
-                $returnTx?->borrowingTransaction?->borrower?->name ?? '-',
-                optional($returnTx?->return_date)->toDateString() ?? '-',
-                $detail->damage_description ?? '-'
+                'equipment_name' => $detail->equipment?->name ?? '-',
+                'equipment_code' => $detail->equipment?->code ?? '-',
+                'equipment_type' => $detail->equipment?->type?->name ?? '-',
+                'borrower' => $returnTx?->borrowingTransaction?->borrower?->name ?? '-',
+                'officer' => $returnTx?->receiverOfficer?->name ?? '-',
+                'damage_description' => $detail->damage_description ?? '-',
+                'damage_photo_url' => $photoUrl,
+                'return_date' => optional($returnTx?->return_date)->toDateString() ?? '-'
             ];
         })->toArray();
 
+        $rows = array_map(function ($row) {
+            return [
+                $row['equipment_name'],
+                $row['equipment_code'],
+                $row['equipment_type'],
+                $row['borrower'],
+                $row['officer'],
+                '-'
+            ];
+        }, $rowsMeta);
+
         return [
             'columns' => [
-                $isEn ? 'No' : 'No',
-                $isEn ? 'Equipment' : 'Alat',
+                $isEn ? 'Equipment Name' : 'Nama Alat',
+                $isEn ? 'Equipment Code' : 'Kode Alat',
+                $isEn ? 'Equipment Type' : 'Tipe Alat',
                 $isEn ? 'Borrower' : 'Peminjam',
-                $isEn ? 'Return Date' : 'Tanggal Kembali',
-                $isEn ? 'Damage Description' : 'Deskripsi Kerusakan'
+                $isEn ? 'Officer' : 'Petugas',
+                $isEn ? 'Action' : 'Aksi'
             ],
-            'rows' => $rows
+            'rows' => $rows,
+            'rows_meta' => $rowsMeta
         ];
     }
 
@@ -327,7 +394,7 @@ class ReportService{
             'columns' => [
                 $isEn ? 'No' : 'No',
                 $isEn ? 'Date' : 'Tanggal',
-                $isEn ? 'User' : 'Pengguna',
+                $isEn ? 'User' : 'Pekerja',
                 $isEn ? 'Activity' : 'Aktivitas',
                 $isEn ? 'Equipment' : 'Alat',
                 $isEn ? 'Status' : 'Status'
@@ -388,5 +455,99 @@ class ReportService{
                 'message' => 'Terjadi kesalahan: ' . $e->getMessage()
             ];
         }
+    }
+
+    public function getUserActivitySummaryReport($userId, $startDate = null, $endDate = null): array{
+        try {
+            return [
+                'success' => true,
+                'data' => $this->buildWorkerActivityReport($userId, $startDate, $endDate, session('locale') === 'en')
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    private function buildWorkerActivityReport($userId, $startDate, $endDate, $isEn): array
+    {
+        $borrowings = BorrowingTransaction::with(['borrower', 'details.equipment'])
+            ->where('borrower_id', $userId)
+            ->when(!empty($startDate), fn($q) => $q->whereDate('borrow_date', '>=', $startDate))
+            ->when(!empty($endDate), fn($q) => $q->whereDate('borrow_date', '<=', $endDate))
+            ->get()
+            ->map(function ($tx) use ($isEn) {
+                $equipmentNames = ($tx->details ?? collect())->map(fn($d) => $d->equipment?->name)->filter()->implode(', ');
+                return [
+                    'date' => optional($tx->borrow_date)->toDateString() ?? '-',
+                    'activity' => $isEn ? 'Borrowed' : 'Peminjaman',
+                    'equipment' => $equipmentNames ?: '-',
+                    'status' => $tx->status ?? '-'
+                ];
+            });
+
+        $returns = ReturnTransaction::with(['borrowingTransaction.borrower', 'details.equipment'])
+            ->whereHas('borrowingTransaction', fn($q) => $q->where('borrower_id', $userId))
+            ->when(!empty($startDate), fn($q) => $q->whereDate('return_date', '>=', $startDate))
+            ->when(!empty($endDate), fn($q) => $q->whereDate('return_date', '<=', $endDate))
+            ->get()
+            ->map(function ($tx) use ($isEn) {
+                $equipmentNames = ($tx->details ?? collect())->map(fn($d) => $d->equipment?->name)->filter()->implode(', ');
+                return [
+                    'date' => optional($tx->return_date)->toDateString() ?? '-',
+                    'activity' => $isEn ? 'Returned' : 'Pengembalian',
+                    'equipment' => $equipmentNames ?: '-',
+                    'status' => $tx->status ?? '-'
+                ];
+            });
+
+        $rows = $borrowings->merge($returns)
+            ->sortByDesc('date')
+            ->values()
+            ->map(function ($row, $index) {
+                return [
+                    $index + 1,
+                    $row['date'],
+                    $row['activity'],
+                    $row['equipment'],
+                    $row['status']
+                ];
+            })->toArray();
+
+        return [
+            'columns' => [
+                $isEn ? 'No' : 'No',
+                $isEn ? 'Date' : 'Tanggal',
+                $isEn ? 'Activity' : 'Aktivitas',
+                $isEn ? 'Equipment' : 'Alat',
+                $isEn ? 'Status' : 'Status'
+            ],
+            'rows' => $rows
+        ];
+    }
+
+    private function buildDynamicTable(array $rows): array{
+        if (empty($rows)) {
+            return [
+                'columns' => [],
+                'rows' => []
+            ];
+        }
+
+        $firstRow = (array) $rows[0];
+        $columns = array_map(function ($key) {
+            return ucwords(str_replace('_', ' ', (string) $key));
+        }, array_keys($firstRow));
+
+        $dataRows = array_map(function ($row) {
+            return array_values((array) $row);
+        }, $rows);
+
+        return [
+            'columns' => $columns,
+            'rows' => $dataRows
+        ];
     }
 }

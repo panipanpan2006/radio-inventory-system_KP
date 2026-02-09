@@ -93,10 +93,10 @@
                 >
             </div>
 
-            <!-- Status Kondisi Alat -->
+            <!-- Status Alat -->
             <div>
                 <label for="status_id" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-circle mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Condition' : 'Kondisi Alat' }} <span class="text-red-500">*</span>
+                    <i class="fas fa-circle mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Status' : 'Status Alat' }} <span class="text-red-500">*</span>
                 </label>
                 <select
                     id="status_id"
@@ -173,6 +173,24 @@
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="{{ session('locale') === 'en' ? 'Equipment description and notes' : 'Deskripsi alat dan catatan tambahan' }}"
                 >{{ old('description') }}</textarea>
+            </div>
+
+            <!-- Equipment Image -->
+            <div>
+                <label for="image" class="block text-sm font-medium text-gray-700 mb-2">
+                    <i class="fas fa-image mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Photo' : 'Foto Alat' }}
+                </label>
+                <input
+                    type="file"
+                    id="image"
+                    name="image"
+                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent @error('image') border-red-500 @enderror"
+                >
+                <p class="mt-1 text-xs text-gray-500">{{ session('locale') === 'en' ? 'Max size 1 MB (Supported: .jpg/.jpeg, .png)' : 'Maksimal 1 MB (File yang didukung .jpg/.jpeg, .png)' }}</p>
+                @error('image')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Buttons -->

@@ -5,12 +5,15 @@ namespace App\Models;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Endroid\QrCode\QrCode;
+use Endroid\QrCode\Writer\PngWriter;
+use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable{
     use HasApiTokens, Notifiable;
     protected $fillable = [
         'nik', 'name', 'email', 'password',
-        'role_id', 'is_active', 'phone'
+        'role_id', 'is_active', 'phone', 'qr_code_path', 'qr_code_data', 'profile_photo_path'
     ];
 
     protected $hidden = [
@@ -22,6 +25,11 @@ class User extends Authenticatable{
         'email_verified_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime'
+    ];
+
+    protected $appends = [
+        'qr_code_url',
+        'profile_photo_url'
     ];
 
     // Relationships
@@ -54,5 +62,51 @@ class User extends Authenticatable{
         return $query->whereHas('role', function($q) use ($roleName) {
             $q->where('name', $roleName);
         });
+    }
+
+    // QR Code Generation
+    public function generateQRCode(){
+        try {
+            // Create QR data: USER-{ID}-{NIK}-{NAME}
+            $qrData = "USER-{$this->id}-{$this->nik}-{$this->name}";
+
+            // Generate QR Code
+            $qrCode = new QrCode($qrData);
+            $qrCode->setSize(300);
+            $qrCode->setMargin(10);
+
+            $writer = new PngWriter();
+            $result = $writer->write($qrCode);
+
+            // Save to storage
+            $fileName = "qr_user_{$this->id}_{$this->nik}.png";
+            $path = "qr_codes/users/{$fileName}";
+
+            Storage::disk('public')->put($path, $result->getString());
+
+            // Update user record
+            $this->qr_code_path = $path;
+            $this->qr_code_data = $qrData;
+            $this->save();
+
+            return [
+                'success' => true,
+                'path' => $path,
+                'url' => Storage::url($path)
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage()
+            ];
+        }
+    }
+
+    public function getQRCodeUrlAttribute(){
+        return $this->qr_code_path ? Storage::url($this->qr_code_path) : null;
+    }
+
+    public function getProfilePhotoUrlAttribute(){
+        return $this->profile_photo_path ? Storage::url($this->profile_photo_path) : null;
     }
 }

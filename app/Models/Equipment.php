@@ -9,12 +9,16 @@ class Equipment extends Model{
     protected $fillable = [
         'code', 'name', 'type_id', 'status_id',
         'serial_number', 'purchase_date', 'warranty_end',
-        'location', 'description', 'qr_code_path', 'condition_notes'
+        'location', 'description', 'qr_code_path', 'condition_notes',
+        'image_path', 'image_uploaded_by', 'image_uploaded_at',
+        'image_deleted_by', 'image_deleted_at'
     ];
 
     protected $casts = [
         'purchase_date' => 'date',
         'warranty_end' => 'date',
+        'image_uploaded_at' => 'datetime',
+        'image_deleted_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime'
     ];
@@ -34,6 +38,14 @@ class Equipment extends Model{
 
     public function returnDetails(){
         return $this->hasMany(ReturnDetail::class);
+    }
+
+    public function imageUploader(){
+        return $this->belongsTo(User::class, 'image_uploaded_by');
+    }
+
+    public function imageDeleter(){
+        return $this->belongsTo(User::class, 'image_deleted_by');
     }
 
     // Scopes

@@ -44,7 +44,8 @@ class LogActivity{
                 'record_id' => $tableInfo['record_id'] ?? null,
                 'old_value' => $tableInfo['old_value'] ?? null,
                 'new_value' => json_encode($this->sanitizeData($request->all())),
-                'ip_address' => $request->ip()
+                'ip_address' => $request->ip(),
+                'created_at' => now()
             ]);
         } catch (\Exception $e) {
             // Silently fail - logging error shouldn't break application

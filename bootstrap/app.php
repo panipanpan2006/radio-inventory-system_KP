@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'check.active' => \App\Http\Middleware\CheckActiveUser::class,
             'log.activity' => \App\Http\Middleware\LogActivity::class,
             'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'ip.restrict' => \App\Http\Middleware\IpRestriction::class,
         ]);
 
         // API middleware groups

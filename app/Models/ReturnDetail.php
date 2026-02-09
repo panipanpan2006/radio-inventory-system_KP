@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class ReturnDetail extends Model{
     protected $fillable = [
         'return_transaction_id', 'equipment_id',
-        'returned_condition', 'damage_description', 'is_damaged'
+        'returned_condition', 'damage_description', 'damage_photo_path', 'lost_form_path', 'is_damaged'
     ];
 
     public $timestamps = false;

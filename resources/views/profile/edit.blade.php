@@ -14,7 +14,7 @@
 
     <!-- Form -->
     <div class="bg-white rounded-lg shadow-lg p-8">
-        <form method="POST" action="{{ route('profile.update') }}">
+        <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -65,6 +65,19 @@
                 <input type="text" id="phone" name="phone" value="{{ old('phone', $user->phone) }}"
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                 @error('phone')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <!-- Profile Photo -->
+            <div class="mb-6">
+                <label for="profile_photo" class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ session('locale') === 'en' ? 'Profile Photo' : 'Foto Profil' }}
+                </label>
+                <input type="file" id="profile_photo" name="profile_photo" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white file:bg-gray-200 file:text-gray-700 file:border-0 file:px-4 file:py-2 file:rounded-md file:mr-4 file:cursor-pointer">
+                <p class="mt-1 text-xs text-gray-500">{{ session('locale') === 'en' ? 'Max 5 MB (.jpg, .jpeg, .png)' : 'Maks 5 MB (.jpg, .jpeg, .png)' }}</p>
+                @error('profile_photo')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
             </div>

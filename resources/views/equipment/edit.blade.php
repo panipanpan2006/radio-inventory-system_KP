@@ -14,7 +14,7 @@
 
     <!-- Form Card -->
     <div class="bg-white rounded-lg shadow p-8">
-        <form method="POST" action="{{ route('equipment.update', $equipment->id) }}" enctype="multipart/form-data" class="space-y-6">
+        <form id="equipment-edit-form" method="POST" action="{{ route('equipment.update', $equipment->id) }}" enctype="multipart/form-data" class="space-y-6">
             @csrf
             @method('PUT')
 
@@ -134,7 +134,7 @@
             <!-- Status -->
             <div>
                 <label for="status_id" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-circle mr-2"></i>Kondisi Alat
+                    <i class="fas fa-circle mr-2"></i>Status Alat
                 </label>
                 <select
                     id="status_id"
@@ -161,6 +161,41 @@
                     rows="4"
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >{{ old('description', $equipment->description) }}</textarea>
+            </div>
+
+            <!-- Equipment Image -->
+            <div>
+                <label for="image" class="block text-sm font-medium text-gray-700 mb-2">
+                    <i class="fas fa-image mr-2"></i>Foto Alat
+                </label>
+                <input type="hidden" name="remove_image" id="remove_image" value="0">
+                @if($equipment->image_path)
+                    <div class="mb-3">
+                        <img src="{{ \Illuminate\Support\Facades\Storage::url($equipment->image_path) }}" alt="{{ $equipment->name }}" class="w-full h-48 object-cover rounded-lg border border-gray-200">
+                    </div>
+                @endif
+                <input
+                    type="file"
+                    id="image"
+                    name="image"
+                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent @error('image') border-red-500 @enderror"
+                >
+                <p class="mt-1 text-xs text-gray-500">Maksimal 1 MB (File yang didukung .jpg/.jpeg, .png)</p>
+                @if($equipment->image_path)
+                    <div class="mt-3">
+                        <button
+                            type="button"
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition"
+                            onclick="if (confirm('Hapus foto ini?')) { document.getElementById('remove_image').value = '1'; document.getElementById('equipment-edit-form').submit(); }"
+                        >
+                            <i class="fas fa-trash"></i>Hapus Foto
+                        </button>
+                    </div>
+                @endif
+                @error('image')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Buttons -->

@@ -5,6 +5,10 @@ namespace App\Services;
 use App\Models\ReturnTransaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Mail;
+use App\Models\User;
+use App\Mail\ReturnIssueMail;
 
 class ReturnService{
     public function returnEquipment(array $data): array{
@@ -21,12 +25,26 @@ class ReturnService{
             $transactionCode = null;
             $status = null;
 
+            $alreadyReturned = ReturnTransaction::where('borrowing_transaction_id', $data['borrowing_transaction_id'])
+                ->whereHas('details', function ($q) use ($data) {
+                    $q->where('equipment_id', $data['equipment_id']);
+                })
+                ->exists();
+            if ($alreadyReturned) {
+                return [
+                    'success' => false,
+                    'message' => 'Alat sudah dikembalikan untuk transaksi ini'
+                ];
+            }
+
+            $originalCondition = $data['condition'];
+
             // Call stored procedure untuk return single equipment
             DB::statement('CALL sp_return_equipment(?, ?, ?, ?, ?, @transaction_code, @status)', [
                 $data['borrowing_transaction_id'],
                 $data['receiver_officer_id'],
                 $data['equipment_id'],
-                $data['condition'],
+                $originalCondition,
                 $data['damage_description'] ?? null
             ]);
 
@@ -48,6 +66,25 @@ class ReturnService{
 
             $transactionCode = $result[0]->transaction_code;
 
+            $damagePhotoPath = null;
+            if (!empty($data['damage_photo'])) {
+                if (is_array($data['damage_photo'])) {
+                    $paths = [];
+                    foreach ($data['damage_photo'] as $photo) {
+                        if ($photo instanceof \Illuminate\Http\UploadedFile) {
+                            $paths[] = $photo->store('return-damage-photos', 'public');
+                        }
+                    }
+                    $damagePhotoPath = !empty($paths) ? $paths : null;
+                } elseif ($data['damage_photo'] instanceof \Illuminate\Http\UploadedFile) {
+                    $damagePhotoPath = $data['damage_photo']->store('return-damage-photos', 'public');
+                }
+            }
+            $lostFormPath = null;
+            if (!empty($data['lost_form_scan']) && $data['lost_form_scan'] instanceof \Illuminate\Http\UploadedFile) {
+                $lostFormPath = $data['lost_form_scan']->store('return-lost-forms', 'public');
+            }
+
             // Fetch the return transaction data
             try {
                 $transaction = ReturnTransaction::with([
@@ -55,6 +92,26 @@ class ReturnService{
                     'receiverOfficer',
                     'details.equipment'
                 ])->where('transaction_code', $transactionCode)->first();
+
+                if ($transaction) {
+                    $detail = ($transaction->details ?? collect())
+                        ->firstWhere('equipment_id', $data['equipment_id']);
+                    if ($detail) {
+                        $detail->update([
+                            'damage_photo_path' => is_array($damagePhotoPath)
+                                ? json_encode($damagePhotoPath)
+                                : $damagePhotoPath,
+                            'lost_form_path' => $lostFormPath,
+                            'returned_condition' => $originalCondition,
+                            'damage_description' => $data['damage_description'] ?? $detail->damage_description,
+                            'is_damaged' => $originalCondition === 'damaged'
+                        ]);
+                    }
+
+                    if (in_array($originalCondition, ['damaged', 'lost', 'other'], true)) {
+                        $this->notifyManager($transaction, $detail, $originalCondition, $damagePhotoPath, $lostFormPath);
+                    }
+                }
 
                 if ($transaction) {
                     return [
@@ -74,6 +131,10 @@ class ReturnService{
                                 'borrowing_transaction_id' => $data['borrowing_transaction_id'],
                                 'equipment_id' => $data['equipment_id'],
                                 'condition' => $data['condition'],
+                                'damage_photo_path' => is_array($damagePhotoPath)
+                                    ? json_encode($damagePhotoPath)
+                                    : $damagePhotoPath,
+                                'lost_form_path' => $lostFormPath,
                                 'note' => 'Data tersimpan di database'
                             ]
                         ];
@@ -96,6 +157,10 @@ class ReturnService{
                             'borrowing_transaction_id' => $data['borrowing_transaction_id'],
                             'equipment_id' => $data['equipment_id'],
                             'condition' => $data['condition'],
+                            'damage_photo_path' => is_array($damagePhotoPath)
+                                ? json_encode($damagePhotoPath)
+                                : $damagePhotoPath,
+                            'lost_form_path' => $lostFormPath,
                             'note' => 'Data tersimpan di database (detail fetch gagal)'
                         ]
                     ];
@@ -135,5 +200,36 @@ class ReturnService{
             'receiverOfficer',
             'details.equipment'
         ])->find($id);
+    }
+
+    private function notifyManager($transaction, $detail, string $condition, $damagePhotoPath, $lostFormPath): void
+    {
+        try {
+            $managers = User::with('role')
+                ->whereHas('role', function ($q) {
+                    $q->where('name', 'Manager');
+                })
+                ->where('is_active', true)
+                ->get();
+
+            if ($managers->isEmpty() || !$detail) {
+                return;
+            }
+
+            $emails = $managers->pluck('email')->filter()->all();
+            if (empty($emails)) {
+                return;
+            }
+
+            Mail::to($emails)->send(new ReturnIssueMail([
+                'condition' => $condition,
+                'transaction' => $transaction,
+                'detail' => $detail,
+                'damage_photo_path' => $damagePhotoPath,
+                'lost_form_path' => $lostFormPath
+            ]));
+        } catch (\Exception $e) {
+            // Silently fail to avoid breaking return flow
+        }
     }
 }

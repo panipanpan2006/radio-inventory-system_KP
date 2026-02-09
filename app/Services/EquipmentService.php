@@ -21,10 +21,19 @@ class EquipmentService{
         }
 
         if (isset($filters['search'])) {
-            $query->where(function($q) use ($filters) {
-                $q->where('code', 'like', '%' . $filters['search'] . '%')
-                    ->orWhere('name', 'like', '%' . $filters['search'] . '%');
-            });
+            $search = trim((string) $filters['search']);
+            if ($search !== '') {
+                $query->where(function($q) use ($search) {
+                    $q->where('code', 'like', '%' . $search . '%')
+                        ->orWhere('name', 'like', '%' . $search . '%')
+                        ->orWhereHas('type', function ($typeQuery) use ($search) {
+                            $typeQuery->where('name', 'like', '%' . $search . '%');
+                        })
+                        ->orWhereHas('status', function ($statusQuery) use ($search) {
+                            $statusQuery->where('status_name', 'like', '%' . $search . '%');
+                        });
+                });
+            }
         }
         $perPage = $filters['per_page'] ?? 15;
         if ($perPage === 'all') {
@@ -34,7 +43,7 @@ class EquipmentService{
     }
 
     public function getEquipmentById($id){
-        return Equipment::with(['type', 'status', 'borrowingDetails.transaction.borrower'])
+        return Equipment::with(['type', 'status', 'borrowingDetails.transaction.borrower', 'imageUploader'])
             ->find($id);
     }
 
@@ -67,7 +76,10 @@ class EquipmentService{
                 'warranty_end' => $data['warranty_end'] ?? null,
                 'location' => $data['location'] ?? null,
                 'description' => $data['description'] ?? null,
-                'condition_notes' => $data['condition_notes'] ?? null
+                'condition_notes' => $data['condition_notes'] ?? null,
+                'image_path' => $data['image_path'] ?? null,
+                'image_uploaded_by' => $data['image_uploaded_by'] ?? null,
+                'image_uploaded_at' => $data['image_uploaded_at'] ?? null
             ]);
 
             return [
@@ -104,7 +116,10 @@ class EquipmentService{
                 'warranty_end' => $data['warranty_end'] ?? $equipment->warranty_end,
                 'location' => $data['location'] ?? $equipment->location,
                 'description' => $data['description'] ?? $equipment->description,
-                'condition_notes' => $data['condition_notes'] ?? $equipment->condition_notes
+                'condition_notes' => $data['condition_notes'] ?? $equipment->condition_notes,
+                'image_path' => $data['image_path'] ?? $equipment->image_path,
+                'image_uploaded_by' => $data['image_uploaded_by'] ?? $equipment->image_uploaded_by,
+                'image_uploaded_at' => $data['image_uploaded_at'] ?? $equipment->image_uploaded_at
             ]);
 
             return [
@@ -133,6 +148,10 @@ class EquipmentService{
             // Delete QR code if exists
             if ($equipment->qr_code_path) {
                 Storage::delete($equipment->qr_code_path);
+            }
+
+            if ($equipment->image_path) {
+                Storage::disk('public')->delete($equipment->image_path);
             }
 
             $equipment->delete();

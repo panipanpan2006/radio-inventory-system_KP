@@ -8,11 +8,22 @@
     <div class="flex justify-between items-center mb-8">
         <div>
             <h1 class="text-3xl font-bold text-gray-900">
-                <i class="fas fa-microphone mr-3 text-blue-600"></i>{{ session('locale') === 'en' ? 'Equipment Management' : 'Manajemen Alat' }}
+                <i class="fas fa-microphone mr-3 text-blue-600"></i>
+                @if(auth()->user()->role->name === 'Petugas')
+                    Data Alat
+                @else
+                    {{ session('locale') === 'en' ? 'Equipment Management' : 'Manajemen Alat' }}
+                @endif
             </h1>
-            <p class="text-gray-600 mt-2">{{ session('locale') === 'en' ? 'Manage all radio equipment inventory' : 'Kelola semua inventori alat radio' }}</p>
+            <p class="text-gray-600 mt-2">
+                @if(auth()->user()->role->name === 'Petugas')
+                    Menunjukkan semua data alat pada penyimpanan
+                @else
+                    {{ session('locale') === 'en' ? 'Manage all radio equipment inventory' : 'Kelola semua inventori alat radio' }}
+                @endif
+            </p>
         </div>
-        @if(auth()->user()->role->name === 'Admin')
+        @if(in_array(auth()->user()->role->name, ['Admin', 'Manager']))
             <a href="{{ route('equipment.create') }}" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-medium flex items-center gap-2">
                 <i class="fas fa-plus"></i>{{ session('locale') === 'en' ? 'Add Equipment' : 'Tambah Alat' }}
             </a>
@@ -46,7 +57,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-circle mr-2"></i>{{ session('locale') === 'en' ? 'Status' : 'Status' }}
+                    <i class="fas fa-circle mr-2"></i>{{ session('locale') === 'en' ? 'Status' : 'Status Alat' }}
                 </label>
                 <select id="status-filter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                     <option value="">{{ session('locale') === 'en' ? 'All Status' : 'Semua Status' }}</option>
@@ -83,7 +94,7 @@
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Kode Alat</th>
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Nama Alat</th>
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Tipe Alat</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status Kondisi</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status Alat</th>
                     <th class="px-6 py-3 text-right text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Actions' : 'Aksi' }}</th>
                 </tr>
             </thead>
@@ -132,6 +143,8 @@
         });
     }
 
+    const csrfToken = '{{ csrf_token() }}';
+
     function renderEquipmentTable(equipment) {
         const html = equipment.map(eq => `
             <tr class="hover:bg-gray-50">
@@ -155,10 +168,19 @@
                         <a href="{{ url('equipment') }}/${eq.id}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 text-sm font-medium transition">
                             <i class="fas fa-eye"></i>{{ session('locale') === 'en' ? 'View' : 'Lihat' }}
                         </a>
-                        @if(auth()->user()->role->name === 'Admin')
+                        @if(in_array(auth()->user()->role->name, ['Admin', 'Manager']))
                             <a href="{{ url('equipment') }}/${eq.id}/edit" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-green-50 text-green-700 hover:bg-green-100 text-sm font-medium transition">
                                 <i class="fas fa-edit"></i>{{ session('locale') === 'en' ? 'Edit' : 'Ubah' }}
                             </a>
+                        @endif
+                        @if(auth()->user()->role->name === 'Manager')
+                            <form method="POST" action="{{ url('equipment') }}/${eq.id}" onsubmit="return confirm('{{ session('locale') === 'en' ? 'Delete this equipment?' : 'Hapus alat ini?' }}')">
+                                <input type="hidden" name="_token" value="${csrfToken}">
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-red-50 text-red-700 hover:bg-red-100 text-sm font-medium transition">
+                                    <i class="fas fa-trash"></i>{{ session('locale') === 'en' ? 'Delete' : 'Hapus' }}
+                                </button>
+                            </form>
                         @endif
                     </div>
                 </td>

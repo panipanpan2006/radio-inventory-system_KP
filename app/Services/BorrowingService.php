@@ -204,6 +204,19 @@ class BorrowingService{
             ->get();
     }
 
+    public function getActiveBorrowingsByUser($userId){
+        return BorrowingTransaction::with([
+            'borrower',
+            'officer',
+            'details.equipment.type',
+            'details.equipment.status'
+        ])
+            ->where('borrower_id', $userId)
+            ->where('status', 'borrowed')
+            ->latest('borrow_date')
+            ->get();
+    }
+
     public function getUserBorrowings($userId){
         return BorrowingTransaction::with(['officer', 'details.equipment', 'returnTransaction'])
             ->where('borrower_id', $userId)

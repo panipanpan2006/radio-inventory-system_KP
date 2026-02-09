@@ -13,59 +13,144 @@
     </div>
 
     <!-- Statistics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <!-- Total Equipment -->
-        <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Total Equipment' : 'Total Alat' }}</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1" id="total-equipment">-</p>
+    @if(auth()->user()->role->name === 'Pekerja')
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Dipinjam Sekarang</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-current-borrowed">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-box-open text-blue-600 text-xl"></i>
+                    </div>
                 </div>
-                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-microphone text-blue-600 text-xl"></i>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Total Peminjaman (Bulan ini)</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-monthly-borrowings">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-calendar-check text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Kerusakan</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-damage-count">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-triangle-exclamation text-red-600 text-xl"></i>
+                    </div>
                 </div>
             </div>
         </div>
+    @elseif(auth()->user()->role->name === 'Petugas')
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Peminjaman Hari Ini</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowings-today">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-arrow-right-arrow-left text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Pengembalian Hari Ini</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-returns-today">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-undo text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Alat Rusak</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-damaged">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-triangle-exclamation text-red-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Alat Maintenance</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-maintenance">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-screwdriver-wrench text-yellow-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @else
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Total Equipment -->
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Total Equipment' : 'Total Alat' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="total-equipment">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-microphone text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
 
-        <!-- Available Equipment -->
-        <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Available' : 'Tersedia' }}</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1" id="available-equipment">-</p>
-                </div>
-                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-check-circle text-green-600 text-xl"></i>
+            <!-- Available Equipment -->
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Available' : 'Tersedia' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="available-equipment">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Borrowed Equipment -->
-        <div class="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowed' : 'Dipinjam' }}</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1" id="borrowed-equipment">-</p>
-                </div>
-                <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-arrow-right-arrow-left text-yellow-600 text-xl"></i>
+            <!-- Borrowed Equipment -->
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowed' : 'Dipinjam' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="borrowed-equipment">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-arrow-right-arrow-left text-yellow-600 text-xl"></i>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Maintenance Equipment -->
-        <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Maintenance' : 'Perawatan' }}</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1" id="maintenance-equipment">-</p>
-                </div>
-                <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-tools text-red-600 text-xl"></i>
+            <!-- Maintenance Equipment -->
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Maintenance' : 'Perawatan' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="maintenance-equipment">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-tools text-red-600 text-xl"></i>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    @endif
 
     <!-- Content Based on Role -->
     @if(auth()->user()->role->name === 'Admin')
@@ -82,13 +167,36 @@
 <script>
     // Load dashboard statistics
     document.addEventListener('DOMContentLoaded', function() {
-        axios.get('/web-api/dashboard/statistics')
+        const isWorker = "{{ auth()->user()->role->name === 'Pekerja' ? '1' : '0' }}" === '1';
+        const isOfficer = "{{ auth()->user()->role->name === 'Petugas' ? '1' : '0' }}" === '1';
+        axios.get('/web-api/dashboard')
             .then(response => {
-                const stats = response.data.data;
-                document.getElementById('total-equipment').textContent = stats.total_equipment || 0;
-                document.getElementById('available-equipment').textContent = stats.available_equipment || 0;
-                document.getElementById('borrowed-equipment').textContent = stats.borrowed_equipment || 0;
-                document.getElementById('maintenance-equipment').textContent = stats.maintenance_equipment || 0;
+                const data = response.data.data || {};
+                if (isWorker) {
+                    const worker = data.worker_summary || {};
+                    const currentEl = document.getElementById('worker-current-borrowed');
+                    const monthlyEl = document.getElementById('worker-monthly-borrowings');
+                    const damageEl = document.getElementById('worker-damage-count');
+                    if (currentEl) currentEl.textContent = worker.current_borrowed_count || 0;
+                    if (monthlyEl) monthlyEl.textContent = worker.monthly_borrowings || 0;
+                    if (damageEl) damageEl.textContent = worker.damage_count || 0;
+                } else if (isOfficer) {
+                    const officer = data.officer_summary || {};
+                    const borrowingsEl = document.getElementById('officer-borrowings-today');
+                    const returnsEl = document.getElementById('officer-returns-today');
+                    const damagedEl = document.getElementById('officer-damaged');
+                    const maintenanceEl = document.getElementById('officer-maintenance');
+                    if (borrowingsEl) borrowingsEl.textContent = officer.borrowings_today || 0;
+                    if (returnsEl) returnsEl.textContent = officer.returns_today || 0;
+                    if (damagedEl) damagedEl.textContent = officer.damaged_equipment || 0;
+                    if (maintenanceEl) maintenanceEl.textContent = officer.maintenance_equipment || 0;
+                } else {
+                    const summary = data.summary || {};
+                    document.getElementById('total-equipment').textContent = summary.total_equipment || 0;
+                    document.getElementById('available-equipment').textContent = summary.available_equipment || 0;
+                    document.getElementById('borrowed-equipment').textContent = summary.borrowed_equipment || 0;
+                    document.getElementById('maintenance-equipment').textContent = summary.maintenance_equipment || 0;
+                }
             })
             .catch(error => {
                 console.error('Failed to load statistics:', error);

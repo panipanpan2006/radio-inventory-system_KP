@@ -188,13 +188,16 @@
                 document.getElementById('pending-banner').classList.add('hidden');
             }
 
-            const html = users.map(user => `
+            const html = users.map(user => {
+                const initial = (user.name || 'U').charAt(0).toUpperCase();
+                const avatar = user.profile_photo_url
+                    ? `<img src="${user.profile_photo_url}" alt="${user.name}" class="h-10 w-10 rounded-full object-cover">`
+                    : `<div class="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center"><span class="text-blue-600 font-semibold">${initial}</span></div>`;
+                return `
                 <tr class="hover:bg-gray-50">
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="flex items-center">
-                            <div class="flex-shrink-0 h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
-                                <span class="text-blue-600 font-semibold">${user.name.charAt(0).toUpperCase()}</span>
-                            </div>
+                            <div class="flex-shrink-0">${avatar}</div>
                             <div class="ml-4">
                                 <a href="/users/${user.id}" class="text-sm font-medium text-blue-600 hover:text-blue-900">${user.name}</a>
                             </div>
@@ -213,6 +216,10 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${user.phone || '-'}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <a href="/users/${user.id}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 transition mr-2">
+                            <i class="fas fa-eye"></i>
+                            <span>{{ session('locale') === 'en' ? 'View' : 'Lihat' }}</span>
+                        </a>
                         ${user.is_active ? `
                             <a href="/users/${user.id}/edit" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition mr-2">
                                 <i class="fas fa-edit"></i>
@@ -227,7 +234,8 @@
                         ` : ''}
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
 
             document.getElementById('users-table').innerHTML = html || '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">{{ session('locale') === 'en' ? 'No users found' : 'Data pengguna tidak ditemukan' }}</td></tr>';
 

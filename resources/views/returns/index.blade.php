@@ -124,7 +124,8 @@
                     <span class="px-3 py-1 text-xs font-semibold rounded-full
                         ${r.condition === 'good' ? 'bg-green-100 text-green-800' : ''}
                         ${r.condition === 'damaged' ? 'bg-red-100 text-red-800' : ''}
-                        ${r.condition === 'lost' ? 'bg-gray-100 text-gray-800' : ''}">
+                        ${r.condition === 'lost' ? 'bg-gray-100 text-gray-800' : ''}
+                        ${r.condition === 'other' ? 'bg-yellow-100 text-yellow-800' : ''}">
                         ${r.condition}
                     </span>
                 </td>

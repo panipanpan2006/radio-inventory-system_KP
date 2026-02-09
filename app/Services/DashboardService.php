@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Equipment;
 use App\Models\BorrowingTransaction;
 use App\Models\ReturnTransaction;
+use App\Models\BorrowingDetail;
+use App\Models\ReturnDetail;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -13,21 +15,32 @@ use Carbon\Carbon;
 class DashboardService{
     public function getDashboardData(): array{
         $summary = $this->getSummary();
+        $workerSummary = null;
+        $workerTodayBorrowings = [];
+        $officerSummary = null;
+        $officerTodayStatus = [];
+        $user = Auth::user();
+        if ($user && $user->role?->name === 'Pekerja') {
+            $workerSummary = $this->getWorkerSummary($user->id);
+            $workerTodayBorrowings = $this->getWorkerTodayBorrowings($user->id);
+        }
+        if ($user && $user->role?->name === 'Petugas') {
+            $officerSummary = $this->getOfficerSummary($user->id);
+            $officerTodayStatus = $this->getOfficerTodayEquipmentStatus($user->id);
+        }
         $lastAccessAt = null;
-        $currentUser = Auth::user();
-
-        if ($currentUser) {
-            $lastActivity = $currentUser->last_activity;
-            if (!empty($lastActivity)) {
-                $lastAccessAt = Carbon::createFromTimestamp((int) $lastActivity)->toIso8601String();
-            } elseif ($currentUser->updated_at) {
-                $lastAccessAt = $currentUser->updated_at->toIso8601String();
-            }
+        $latestActivity = User::whereNotNull('last_activity')->max('last_activity');
+        if (!empty($latestActivity)) {
+            $lastAccessAt = Carbon::createFromTimestamp((int) $latestActivity)->toIso8601String();
+        } else {
+            $latestUpdated = User::latest('updated_at')->value('updated_at');
+            $lastAccessAt = $latestUpdated ? $latestUpdated->toIso8601String() : null;
         }
 
         return [
             'users' => User::count(),
             'active_users' => User::where('is_active', true)->count(),
+            'inactive_users' => User::where('is_active', false)->count(),
             'equipment_types' => \App\Models\EquipmentType::count(),
             'active_borrowings' => BorrowingTransaction::where('status', 'borrowed')->count(),
             'last_access_at' => $lastAccessAt,
@@ -35,7 +48,12 @@ class DashboardService{
             'recent_borrowings' => $this->getRecentBorrowings(),
             'summary' => $summary,
             'recent_returns' => $this->getRecentReturns(),
-            'equipment_status' => $this->getEquipmentStatus()
+            'equipment_status' => $this->getEquipmentStatus(),
+            'damaged_equipment' => $summary['damaged_equipment'] ?? 0,
+            'worker_summary' => $workerSummary,
+            'worker_today_borrowings' => $workerTodayBorrowings,
+            'officer_summary' => $officerSummary,
+            'officer_today_status' => $officerTodayStatus
         ];
     }
 
@@ -85,10 +103,31 @@ class DashboardService{
     }
 
     private function getRecentReturns($limit = 5): array{
-        return ReturnTransaction::with(['borrowingTransaction.borrower', 'receiverOfficer', 'details.equipment'])
+        return ReturnTransaction::with([
+                'borrowingTransaction.borrower.role',
+                'receiverOfficer',
+                'details.equipment.type'
+            ])
+            ->whereHas('borrowingTransaction.borrower.role', function ($q) {
+                $q->where('name', 'Pekerja');
+            })
             ->latest('return_date')
             ->limit($limit)
             ->get()
+            ->map(function ($tx) {
+                $details = $tx->details ?? collect();
+                $codes = $details->map(fn($d) => $d->equipment?->code)->filter()->implode(', ');
+                $types = $details->map(fn($d) => $d->equipment?->type?->name)->filter()->implode(', ');
+                $conditions = $details->map(fn($d) => $d->returned_condition)->filter()->implode(', ');
+
+                return [
+                    'borrower_name' => $tx->borrowingTransaction?->borrower?->name ?? '-',
+                    'equipment_codes' => $codes ?: '-',
+                    'equipment_types' => $types ?: '-',
+                    'equipment_conditions' => $conditions ?: '-',
+                    'return_date' => $tx->return_date
+                ];
+            })
             ->toArray();
     }
 
@@ -101,6 +140,54 @@ class DashboardService{
         }
     }
 
+    private function getWorkerSummary(int $userId): array
+    {
+        $startMonth = Carbon::now()->startOfMonth();
+        $endMonth = Carbon::now()->endOfMonth();
+
+        $currentBorrowedCount = BorrowingDetail::whereHas('transaction', function ($q) use ($userId) {
+            $q->where('borrower_id', $userId)->where('status', 'borrowed');
+        })->count();
+
+        $monthlyBorrowings = BorrowingTransaction::where('borrower_id', $userId)
+            ->whereBetween('borrow_date', [$startMonth, $endMonth])
+            ->count();
+
+        $damageCount = ReturnDetail::where('is_damaged', true)
+            ->whereHas('returnTransaction.borrowingTransaction', function ($q) use ($userId) {
+                $q->where('borrower_id', $userId);
+            })
+            ->count();
+
+        return [
+            'current_borrowed_count' => $currentBorrowedCount,
+            'monthly_borrowings' => $monthlyBorrowings,
+            'damage_count' => $damageCount
+        ];
+    }
+
+    private function getWorkerTodayBorrowings(int $userId): array
+    {
+        $today = Carbon::today();
+        $transactions = BorrowingTransaction::with(['details.equipment.type', 'returnTransaction'])
+            ->where('borrower_id', $userId)
+            ->whereDate('borrow_date', $today)
+            ->latest('borrow_date')
+            ->get();
+
+        return $transactions->flatMap(function ($tx) {
+            $status = $tx->status === 'returned' ? 'returned' : 'borrowed';
+            return ($tx->details ?? collect())->map(function ($detail) use ($tx, $status) {
+                return [
+                    'equipment_code' => $detail->equipment?->code,
+                    'equipment_type' => $detail->equipment?->type?->name,
+                    'borrow_date' => $tx->borrow_date?->toIso8601String(),
+                    'status' => $status
+                ];
+            });
+        })->values()->toArray();
+    }
+
     public function getCurrentUserActivitySummary($userId): array{
         try {
             $result = DB::select('CALL sp_get_user_activity_summary(?, NULL, NULL)', [$userId]);
@@ -108,5 +195,46 @@ class DashboardService{
         } catch (\Exception $e) {
             return [];
         }
+    }
+
+    private function getOfficerSummary(int $officerId): array
+    {
+        $today = Carbon::today();
+
+        $borrowingsToday = BorrowingTransaction::where('officer_id', $officerId)
+            ->whereDate('borrow_date', $today)
+            ->count();
+
+        $returnsToday = ReturnTransaction::where('receiver_officer_id', $officerId)
+            ->whereDate('return_date', $today)
+            ->count();
+
+        return [
+            'borrowings_today' => $borrowingsToday,
+            'returns_today' => $returnsToday,
+            'damaged_equipment' => Equipment::where('status_id', 3)->count(),
+            'maintenance_equipment' => Equipment::where('status_id', 5)->count()
+        ];
+    }
+
+    private function getOfficerTodayEquipmentStatus(int $officerId): array
+    {
+        $today = Carbon::today();
+        $transactions = BorrowingTransaction::with(['details.equipment.type', 'details.equipment.status'])
+            ->where('officer_id', $officerId)
+            ->whereDate('borrow_date', $today)
+            ->latest('borrow_date')
+            ->get();
+
+        return $transactions->flatMap(function ($tx) {
+            return ($tx->details ?? collect())->map(function ($detail) use ($tx) {
+                return [
+                    'equipment_code' => $detail->equipment?->code,
+                    'equipment_type' => $detail->equipment?->type?->name,
+                    'status' => $detail->equipment?->status?->status_name,
+                    'borrow_time' => $tx->borrow_date?->toIso8601String()
+                ];
+            });
+        })->values()->toArray();
     }
 }

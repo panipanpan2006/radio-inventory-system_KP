@@ -8,10 +8,10 @@
             <table class="w-full text-sm">
                 <thead class="border-b border-gray-200">
                     <tr>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Equipment' : 'Alat' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Borrowed Date' : 'Tanggal Pinjam' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Due Date' : 'Jatuh Tempo' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Status' : 'Status' }}</th>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Equipment Code' : 'Kode Alat' }}</th>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Equipment Type' : 'Tipe Alat' }}</th>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Borrowed At' : 'Tanggal Pinjam' }}</th>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Equipment Status' : 'Status Alat' }}</th>
                     </tr>
                 </thead>
                 <tbody id="my-equipment">
@@ -53,8 +53,8 @@
             <a href="{{ route('profile.edit') }}" class="block w-full bg-blue-600 text-white text-center py-2 rounded-lg hover:bg-blue-700 transition text-sm font-medium">
                 <i class="fas fa-edit mr-2"></i>{{ session('locale') === 'en' ? 'Edit Profile' : 'Edit Profil' }}
             </a>
-            <a href="{{ route('reports.index') }}" class="block w-full bg-gray-600 text-white text-center py-2 rounded-lg hover:bg-gray-700 transition text-sm font-medium">
-                <i class="fas fa-file-alt mr-2"></i>{{ session('locale') === 'en' ? 'My Reports' : 'Laporan Saya' }}
+            <a href="{{ route('worker.borrowings.history') }}" class="block w-full bg-gray-600 text-white text-center py-2 rounded-lg hover:bg-gray-700 transition text-sm font-medium">
+                <i class="fas fa-history mr-2"></i>{{ session('locale') === 'en' ? 'Borrowing History' : 'Riwayat Peminjaman' }}
             </a>
         </div>
     </div>
@@ -64,21 +64,30 @@
     document.addEventListener('DOMContentLoaded', function() {
         axios.get('/web-api/dashboard')
             .then(response => {
-                const data = response.data.data;
-
-                const eqHtml = (data.user_borrowed_equipment || []).map(eq => `
-                    <tr class="border-b border-gray-100 hover:bg-gray-50">
-                        <td class="py-2 px-3 text-gray-900 font-medium">${eq.equipment_name}</td>
-                        <td class="py-2 px-3 text-gray-600">${new Date(eq.borrowed_date).toLocaleDateString()}</td>
-                        <td class="py-2 px-3 text-gray-600">${eq.due_date}</td>
-                        <td class="py-2 px-3">
-                            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">{{ session('locale') === 'en' ? 'Borrowed' : 'Dipinjam' }}</span>
-                        </td>
-                    </tr>
-                `).join('');
+                const data = response.data.data || {};
+                const rows = data.worker_today_borrowings || [];
+                const eqHtml = rows.map(eq => {
+                    const statusText = eq.status === 'returned'
+                        ? '{{ session('locale') === 'en' ? 'Returned' : 'Dikembalikan' }}'
+                        : '{{ session('locale') === 'en' ? 'Borrowed' : 'Dipinjam' }}';
+                    const statusClass = eq.status === 'returned'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-yellow-100 text-yellow-800';
+                    const dateText = eq.borrow_date ? new Date(eq.borrow_date).toLocaleString() : '-';
+                    return `
+                        <tr class="border-b border-gray-100 hover:bg-gray-50">
+                            <td class="py-2 px-3 text-gray-900 font-medium">${eq.equipment_code || '-'}</td>
+                            <td class="py-2 px-3 text-gray-600">${eq.equipment_type || '-'}</td>
+                            <td class="py-2 px-3 text-gray-600">${dateText}</td>
+                            <td class="py-2 px-3">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full ${statusClass}">${statusText}</span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
 
                 document.getElementById('my-equipment').innerHTML = eqHtml ||
-                    '<tr class="border-b border-gray-100"><td colspan="4" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'No borrowed equipment' : 'Belum ada alat yang dipinjam' }}</td></tr>';
+                    '<tr class="border-b border-gray-100"><td colspan="4" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'No borrowings yet' : 'Belum melakukan peminjaman' }}</td></tr>';
             })
             .catch(error => {
                 console.error('Failed to load dashboard data:', error);

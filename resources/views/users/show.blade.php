@@ -12,7 +12,10 @@
             </h1>
             <p class="text-gray-600 mt-2">Informasi lengkap pengguna</p>
         </div>
-        <a href="{{ route('users.index') }}" class="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition">
+        @php
+            $backRouteName = $backRoute ?? 'users.index';
+        @endphp
+        <a href="{{ route($backRouteName) }}" class="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition">
             <i class="fas fa-arrow-left mr-2"></i>Kembali
         </a>
     </div>
@@ -22,16 +25,20 @@
         <!-- Profile Header -->
         <div class="bg-gradient-to-r from-blue-600 to-blue-800 p-8 text-white">
             <div class="flex items-center gap-6">
-                <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center text-blue-600 text-4xl font-bold">
-                    {{ strtoupper(substr($user->name, 0, 1)) }}
+                <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center text-blue-600 text-4xl font-bold overflow-hidden">
+                    @if($user->profile_photo_url)
+                        <img src="{{ $user->profile_photo_url }}" alt="Profile" class="w-full h-full object-cover">
+                    @else
+                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                    @endif
                 </div>
                 <div>
                     <h2 class="text-3xl font-bold">{{ $user->name }}</h2>
-                    <p class="text-blue-100 mt-2 flex items-center gap-2">
-                        <span class="px-3 py-1 bg-white bg-opacity-20 rounded-full text-sm font-medium">
+                    <p class="mt-2 flex items-center gap-2">
+                        <span class="px-3 py-1 bg-white text-blue-700 rounded-full text-sm font-semibold">
                             {{ $user->role->name }}
                         </span>
-                        <span class="px-3 py-1 {{ $user->is_active ? 'bg-green-500' : 'bg-red-500' }} rounded-full text-sm font-medium">
+                        <span class="px-3 py-1 {{ $user->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }} rounded-full text-sm font-semibold">
                             {{ $user->is_active ? 'Aktif' : 'Tidak Aktif' }}
                         </span>
                     </p>
@@ -122,7 +129,7 @@
                     <i class="fas fa-edit mr-2"></i>Edit Pengguna
                 </a>
                 @if(!$user->is_active)
-                <a href="{{ route('users.index') }}" class="flex-1 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-center">
+                <a href="{{ route($backRouteName) }}" class="flex-1 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-center">
                     <i class="fas fa-check-circle mr-2"></i>{{ session('locale') === 'en' ? 'Review & Activate' : 'Review & Aktivasi' }}
                 </a>
                 @endif

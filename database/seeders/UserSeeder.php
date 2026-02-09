@@ -24,13 +24,21 @@ class UserSeeder extends Seeder
             ['name' => 'Pekerja System', 'nik' => '4001', 'email' => 'pekerja@radio.com', 'password' => Hash::make('password'), 'role_id' => 4, 'is_active' => true, 'phone' => '081234567804'],
         ];
 
-        foreach ($users as $user) {
-            DB::table('users')->insert(array_merge($user, [
+        foreach ($users as $userData) {
+            $user = \App\Models\User::create(array_merge($userData, [
                 'created_at' => now(),
                 'updated_at' => now()
             ]));
+
+            // Generate QR Code for each user
+            $result = $user->generateQRCode();
+            if ($result['success']) {
+                echo "✅ QR Code generated for {$user->name}\n";
+            } else {
+                echo "❌ Failed to generate QR for {$user->name}: {$result['message']}\n";
+            }
         }
 
-        echo "✅ Users seeded (4 demo users)\n";
+        echo "✅ Users seeded (4 demo users with QR codes)\n";
     }
 }

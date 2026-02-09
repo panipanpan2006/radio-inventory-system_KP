@@ -30,20 +30,20 @@
         </h2>
         <div class="space-y-3 text-sm">
             <div class="flex justify-between">
-                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Users' : 'Pengguna' }}:</span>
-                <span class="font-semibold text-gray-900" id="total-users">-</span>
-            </div>
-            <div class="flex justify-between border-t pt-3">
                 <span class="text-gray-600">{{ session('locale') === 'en' ? 'Active Users' : 'Pengguna Aktif' }}:</span>
                 <span class="font-semibold text-gray-900" id="active-users">-</span>
+            </div>
+            <div class="flex justify-between border-t pt-3">
+                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Inactive Users' : 'Pengguna Nonaktif' }}:</span>
+                <span class="font-semibold text-gray-900" id="inactive-users">-</span>
             </div>
             <div class="flex justify-between border-t pt-3">
                 <span class="text-gray-600">{{ session('locale') === 'en' ? 'Last Access' : 'Akses Terakhir' }}:</span>
                 <span class="font-semibold text-gray-900" id="last-access">-</span>
             </div>
             <div class="flex justify-between border-t pt-3">
-                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Reports Count' : 'Jumlah Laporan' }}:</span>
-                <span class="font-semibold text-gray-900" id="reports-count">-</span>
+                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Damaged Equipment' : 'Jumlah Alat Rusak' }}:</span>
+                <span class="font-semibold text-gray-900" id="damaged-equipment">-</span>
             </div>
         </div>
 
@@ -65,11 +65,11 @@
                 const data = response.data.data;
 
                 // Update system info
-                document.getElementById('total-users').textContent = data.users || 0;
                 document.getElementById('active-users').textContent = data.active_users || 0;
+                document.getElementById('inactive-users').textContent = data.inactive_users || 0;
                 const lastAccess = data.last_access_at ? new Date(data.last_access_at).toLocaleString() : '-';
                 document.getElementById('last-access').textContent = lastAccess;
-                document.getElementById('reports-count').textContent = data.reports_count || 0;
+                document.getElementById('damaged-equipment').textContent = data.damaged_equipment || 0;
 
                 // Update recent borrowings
                 const borrowingsHtml = (data.recent_borrowings || []).map(b => {

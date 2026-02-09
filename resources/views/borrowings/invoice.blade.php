@@ -1,0 +1,62 @@
+@extends('app')
+
+@section('title', session('locale') === 'en' ? 'Borrowing' : 'Peminjaman')
+
+@section('content')
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="bg-white rounded-lg shadow p-8">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold text-gray-900 tracking-wide">PEMINJAMAN</h1>
+            <div class="text-xs text-gray-500 mt-1">{{ $transaction->transaction_code }}</div>
+        </div>
+
+        <div class="mt-6 flex items-start justify-between text-sm text-gray-700">
+            <div>
+                <div class="text-xs text-gray-500">Peminjam</div>
+                <div class="text-lg font-semibold text-gray-900">{{ $transaction->borrower->name }}</div>
+                <div class="text-sm font-semibold text-gray-700 mt-1">{{ $transaction->borrower->nik }}</div>
+            </div>
+            <div class="text-right">
+                <div class="text-sm text-gray-500">Waktu</div>
+                <div class="text-base font-semibold text-gray-800">
+                    {{ $transaction->borrow_date?->format('n/j/Y, g:i:s A') ?? '-' }}
+                </div>
+                <div class="mt-3">
+                    <div class="text-sm text-gray-500">Petugas</div>
+                    <div class="text-base font-semibold text-gray-800">{{ $transaction->officer->name ?? '-' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6">
+            <table class="w-full text-sm">
+                <thead class="border-b border-gray-200 text-gray-700 bg-gray-100">
+                    <tr>
+                        <th class="text-left py-2 pl-4">Nama Alat</th>
+                        <th class="text-left py-2">Kode Alat</th>
+                        <th class="text-left py-2">Tipe Alat</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @foreach($transaction->details as $detail)
+                        <tr>
+                            <td class="py-2 pl-4 text-gray-900">{{ $detail->equipment->name }}</td>
+                            <td class="py-2 text-gray-700">{{ $detail->equipment->code }}</td>
+                            <td class="py-2 text-gray-700">{{ $detail->equipment->type->name }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-6 flex justify-center gap-3">
+            <a href="{{ route('borrowings.download-invoice', $transaction->id) }}" class="px-5 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                <i class="fas fa-file-pdf mr-2"></i>Unduh PDF
+            </a>
+            <a href="{{ route('dashboard') }}" class="px-5 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                Kembali ke Dasbor
+            </a>
+        </div>
+    </div>
+</div>
+@endsection

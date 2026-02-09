@@ -29,7 +29,8 @@ class EquipmentRequest extends FormRequest{
             'warranty_end' => 'nullable|date',
             'location' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
-            'condition_notes' => 'nullable|string|max:500'
+            'condition_notes' => 'nullable|string|max:500',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:1024'
         ];
     }
 
@@ -42,7 +43,10 @@ class EquipmentRequest extends FormRequest{
             'type_id.required' => 'Tipe alat harus dipilih',
             'type_id.exists' => 'Tipe alat tidak valid',
             'status_id.required' => 'Status alat harus dipilih',
-            'status_id.exists' => 'Status alat tidak valid'
+            'status_id.exists' => 'Status alat tidak valid',
+            'image.image' => 'File harus berupa gambar',
+            'image.mimes' => 'Format gambar harus jpg, jpeg, png, atau webp',
+            'image.max' => 'Ukuran gambar maksimal 1 MB'
         ];
     }
 }

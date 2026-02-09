@@ -13,7 +13,7 @@ class UserService{
             $query->where('role_id', $filters['role_id']);
         }
 
-        if ($filters['is_active'] !== null && $filters['is_active'] !== '') {
+        if (array_key_exists('is_active', $filters) && $filters['is_active'] !== null && $filters['is_active'] !== '') {
             $query->where('is_active', (bool) $filters['is_active']);
         }
 
@@ -77,7 +77,8 @@ class UserService{
                 'name' => $data['name'] ?? $user->name,
                 'email' => $data['email'] ?? $user->email,
                 'role_id' => $data['role_id'] ?? $user->role_id,
-                'phone' => $data['phone'] ?? $user->phone
+                'phone' => $data['phone'] ?? $user->phone,
+                'profile_photo_path' => $data['profile_photo_path'] ?? $user->profile_photo_path
             ];
 
             // Update is_active if provided

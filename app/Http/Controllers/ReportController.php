@@ -5,6 +5,14 @@ namespace App\Http\Controllers;
 use App\Services\ReportService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
+use App\Models\EquipmentType;
+use App\Models\EquipmentStatus;
+use App\Models\User;
+use Dompdf\Dompdf;
+use Dompdf\Options;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportController extends Controller{
     protected $reportService;
@@ -16,6 +24,24 @@ class ReportController extends Controller{
         $reportType = $request->type ?? $request->report_type;
         $startDate = $request->start_date ?? $request->date_from;
         $endDate = $request->end_date ?? $request->date_to;
+
+        if ($reportType === 'audit' && Auth::user()?->role?->name !== 'Admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses untuk laporan audit'
+            ], 403);
+        }
+
+        if ($reportType === 'inventory') {
+            $filters = $request->only(['search', 'type_id', 'status_id']);
+            $result = $this->reportService->getInventoryReportWithFilters($filters);
+
+            return response()->json([
+                'success' => $result['success'],
+                'data' => $result['data'] ?? null,
+                'message' => $result['message'] ?? null
+            ], $result['success'] ? 200 : 400);
+        }
 
         $result = $this->reportService->generateReport(
             $reportType,
@@ -35,23 +61,77 @@ class ReportController extends Controller{
         $endDate = $request->end_date ?? $request->date_to;
         $format = $request->format ?? 'csv';
 
-        $result = $this->reportService->generateReport($reportType, $startDate, $endDate);
-        if (!$result['success']) {
-            return response()->json(['success' => false, 'message' => $result['message']], 400);
+        if ($reportType === 'audit' && Auth::user()?->role?->name !== 'Admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses untuk laporan audit'
+            ], 403);
+        }
+
+        if ($reportType === 'inventory') {
+            $filters = $request->only(['search', 'type_id', 'status_id']);
+            $result = $this->reportService->getInventoryReportWithFilters($filters);
+            if (!$result['success']) {
+                return response()->json(['success' => false, 'message' => $result['message']], 400);
+            }
+
+            $request->merge(['start_date' => null, 'end_date' => null]);
+            $data = $result['data'];
+        } else {
+            $result = $this->reportService->generateReport($reportType, $startDate, $endDate);
+            if (!$result['success']) {
+                return response()->json(['success' => false, 'message' => $result['message']], 400);
+            }
+            $data = $result['data'];
         }
 
         if ($format === 'pdf') {
-            return view('reports.pdf.generic', [
-                'title' => $this->getReportTitle($reportType),
-                'data' => $result['data'],
+            $title = $this->getReportTitle($reportType);
+            $html = view('reports.pdf.generic', [
+                'title' => $title,
+                'data' => $data,
                 'startDate' => $startDate,
                 'endDate' => $endDate
+            ])->render();
+
+            $options = new Options();
+            $options->set('isRemoteEnabled', true);
+            $dompdf = new Dompdf($options);
+            $dompdf->loadHtml($html);
+            $dompdf->setPaper('A4', 'landscape');
+            $dompdf->render();
+
+            $filename = 'report_' . $reportType . '_' . now()->format('Y-m-d_H-i-s') . '.pdf';
+            return response($dompdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $filename . '"'
             ]);
         }
 
-        $extension = $format === 'excel' ? 'xlsx' : 'csv';
-        $filename = 'report_' . $reportType . '_' . now()->format('Y-m-d_H-i-s') . '.' . $extension;
-        $csv = $this->buildCsv($result['data']);
+        if ($format === 'excel') {
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+
+            if (!empty($data['columns'])) {
+                $sheet->fromArray($data['columns'], null, 'A1');
+            }
+
+            if (!empty($data['rows'])) {
+                $sheet->fromArray($data['rows'], null, 'A2');
+            }
+
+            $writer = new Xlsx($spreadsheet);
+            $filename = 'report_' . $reportType . '_' . now()->format('Y-m-d_H-i-s') . '.xlsx';
+
+            return response()->streamDownload(function () use ($writer) {
+                $writer->save('php://output');
+            }, $filename, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ]);
+        }
+
+        $filename = 'report_' . $reportType . '_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $csv = $this->buildCsv($data);
 
         return response()->streamDownload(function () use ($csv) {
             echo $csv;
@@ -112,7 +192,9 @@ class ReportController extends Controller{
 
     public function index()
     {
-        return view('reports.index');
+        $equipmentTypes = EquipmentType::orderBy('name')->get();
+        $equipmentStatuses = EquipmentStatus::orderBy('status_name')->get();
+        return view('reports.index', compact('equipmentTypes', 'equipmentStatuses'));
     }
 
     public function borrowingPdf(\Illuminate\Http\Request $request)
@@ -146,6 +228,104 @@ class ReportController extends Controller{
         return view('reports.audit-logs', compact('logs'));
     }
 
+    public function userActivitySummary(Request $request): JsonResponse
+    {
+        $userId = (int) $request->query('user_id');
+        if (!$userId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User tidak valid'
+            ], 400);
+        }
+
+        $startDate = $request->start_date ?? null;
+        $endDate = $request->end_date ?? null;
+
+        $result = $this->reportService->getUserActivitySummaryReport($userId, $startDate, $endDate);
+        return response()->json([
+            'success' => $result['success'],
+            'data' => $result['data'] ?? null,
+            'message' => $result['message'] ?? null
+        ], $result['success'] ? 200 : 400);
+    }
+
+    public function exportUserActivity(Request $request)
+    {
+        $userId = (int) $request->query('user_id');
+        if (!$userId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User tidak valid'
+            ], 400);
+        }
+
+        $startDate = $request->start_date ?? null;
+        $endDate = $request->end_date ?? null;
+        $format = $request->format ?? 'csv';
+
+        $result = $this->reportService->getUserActivitySummaryReport($userId, $startDate, $endDate);
+        if (!$result['success']) {
+            return response()->json(['success' => false, 'message' => $result['message']], 400);
+        }
+
+        $userName = User::find($userId)?->name ?? 'Pengguna';
+        $title = 'Laporan Aktivitas Pengguna - ' . $userName;
+
+        if ($format === 'pdf') {
+            $html = view('reports.pdf.generic', [
+                'title' => $title,
+                'data' => $result['data'],
+                'startDate' => $startDate,
+                'endDate' => $endDate
+            ])->render();
+
+            $options = new Options();
+            $options->set('isRemoteEnabled', true);
+            $dompdf = new Dompdf($options);
+            $dompdf->loadHtml($html);
+            $dompdf->setPaper('A4', 'landscape');
+            $dompdf->render();
+
+            $filename = 'report_user_activity_' . now()->format('Y-m-d_H-i-s') . '.pdf';
+            return response($dompdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $filename . '"'
+            ]);
+        }
+
+        if ($format === 'excel') {
+            $data = $result['data'];
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+
+            if (!empty($data['columns'])) {
+                $sheet->fromArray($data['columns'], null, 'A1');
+            }
+
+            if (!empty($data['rows'])) {
+                $sheet->fromArray($data['rows'], null, 'A2');
+            }
+
+            $writer = new Xlsx($spreadsheet);
+            $filename = 'report_user_activity_' . now()->format('Y-m-d_H-i-s') . '.xlsx';
+
+            return response()->streamDownload(function () use ($writer) {
+                $writer->save('php://output');
+            }, $filename, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ]);
+        }
+
+        $filename = 'report_user_activity_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $csv = $this->buildCsv($result['data']);
+
+        return response()->streamDownload(function () use ($csv) {
+            echo $csv;
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     private function buildCsv(array $data): string
     {
         $handle = fopen('php://temp', 'r+');
@@ -172,7 +352,7 @@ class ReportController extends Controller{
             'return' => $isEn ? 'Return Report' : 'Laporan Pengembalian',
             'inventory' => $isEn ? 'Inventory Report' : 'Laporan Inventaris',
             'damage' => $isEn ? 'Damage Report' : 'Laporan Kerusakan',
-            'user_activity' => $isEn ? 'User Activity Report' : 'Laporan Aktivitas Pengguna',
+            'user_activity' => $isEn ? 'Worker Activity Report' : 'Laporan Aktivitas Pekerja',
             'audit' => $isEn ? 'Audit Log Report' : 'Laporan Log Audit',
             default => $isEn ? 'Report' : 'Laporan',
         };

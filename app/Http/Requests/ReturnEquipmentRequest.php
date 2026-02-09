@@ -22,8 +22,10 @@ class ReturnEquipmentRequest extends FormRequest{
             'borrowing_transaction_id' => 'required|integer|exists:borrowing_transactions,id',
             'equipment_id' => 'required|integer|exists:equipment,id',
             'receiver_officer_id' => 'required|integer|exists:users,id',
-            'condition' => 'required|in:good,damaged,lost',
-            'damage_description' => 'nullable|string|max:1000'
+            'condition' => 'required|in:good,damaged,lost,other',
+            'damage_description' => 'required_if:condition,damaged,lost,other|nullable|string|max:1000',
+            'damage_photo' => 'required_if:condition,damaged|nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'lost_form_scan' => 'required_if:condition,lost|nullable|file|mimes:jpg,jpeg,png,pdf|max:5120'
         ];
     }
 
@@ -35,8 +37,13 @@ class ReturnEquipmentRequest extends FormRequest{
             'equipment_id.exists' => 'Equipment tidak ditemukan',
             'receiver_officer_id.required' => 'Petugas penerima harus diisi',
             'receiver_officer_id.exists' => 'Petugas penerima tidak ditemukan',
-            'condition.required' => 'Kondisi alat harus diisi',
-            'condition.in' => 'Kondisi alat harus: good, damaged, atau lost'
+            'condition.required' => 'Status alat harus diisi',
+            'condition.in' => 'Status alat harus: good, damaged, lost, atau other',
+            'damage_description.required_if' => 'Deskripsi kondisi wajib diisi',
+            'damage_photo.required_if' => 'Foto kerusakan wajib diunggah',
+            'damage_photo.max' => 'Foto kerusakan maksimal 5 MB',
+            'lost_form_scan.required_if' => 'Scan formulir kehilangan wajib diunggah',
+            'lost_form_scan.max' => 'Scan formulir maksimal 5 MB'
         ];
     }
 }
