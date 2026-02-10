@@ -147,7 +147,11 @@ Route::middleware(['auth', 'log.activity', 'ip.restrict'])->group(function () {
     // Return Management
     Route::get('/returns', [ReturnController::class, 'indexView'])->name('returns.index');
     Route::get('/returns/create', [ReturnController::class, 'showCreate'])->name('returns.create');
+    Route::get('/returns/manual', [ReturnController::class, 'showManual'])->name('returns.manual');
     Route::get('/returns/create/items', [ReturnController::class, 'showCreateItems'])->name('returns.create-items');
+    Route::get('/returns/lost-form/pdf', [ReturnController::class, 'downloadLostFormPdf'])->name('returns.lost-form-pdf');
+    Route::get('/returns/{id}/invoice', [ReturnController::class, 'showInvoice'])->name('returns.invoice');
+    Route::get('/returns/{id}/invoice/pdf', [ReturnController::class, 'downloadInvoicePdf'])->name('returns.download-invoice');
     Route::post('/returns', [ReturnController::class, 'storeWeb'])->name('returns.store');
     Route::post('/returns/batch', [ReturnController::class, 'storeBatch'])->name('returns.store-batch');
     Route::get('/returns/{id}', [ReturnController::class, 'showDetail'])->name('returns.show');

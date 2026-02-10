@@ -74,8 +74,11 @@
                 <label for="profile_photo" class="block text-sm font-medium text-gray-700 mb-2">
                     {{ session('locale') === 'en' ? 'Profile Photo' : 'Foto Profil' }}
                 </label>
-                <input type="file" id="profile_photo" name="profile_photo" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white file:bg-gray-200 file:text-gray-700 file:border-0 file:px-4 file:py-2 file:rounded-md file:mr-4 file:cursor-pointer">
+                <label class="w-full border border-gray-300 rounded-lg overflow-hidden flex items-center bg-white">
+                    <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">Choose File</span>
+                    <span id="profile-photo-filename" class="px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">No file chosen</span>
+                    <input type="file" id="profile_photo" name="profile_photo" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="hidden">
+                </label>
                 <p class="mt-1 text-xs text-gray-500">{{ session('locale') === 'en' ? 'Max 5 MB (.jpg, .jpeg, .png)' : 'Maks 5 MB (.jpg, .jpeg, .png)' }}</p>
                 @error('profile_photo')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -123,4 +126,15 @@
         </div>
     </div>
 </div>
+
+<script>
+    const profilePhotoInput = document.getElementById('profile_photo');
+    const profilePhotoFilename = document.getElementById('profile-photo-filename');
+    if (profilePhotoInput && profilePhotoFilename) {
+        profilePhotoInput.addEventListener('change', (event) => {
+            const file = event.target.files && event.target.files[0];
+            profilePhotoFilename.textContent = file ? file.name : 'No file chosen';
+        });
+    }
+</script>
 @endsection

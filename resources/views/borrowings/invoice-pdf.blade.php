@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
@@ -10,6 +9,7 @@
             padding: 0;
             box-sizing: border-box;
         }
+        @page { size: A4; margin: 20mm; }
         body {
             font-family: 'DejaVu Sans', sans-serif;
             font-size: 12px;
@@ -78,6 +78,27 @@
         .pl-4 {
             padding-left: 12px;
         }
+        .notes {
+            margin-top: 16px;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 12px;
+            font-size: 11px;
+        }
+        .notes-title {
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 6px;
+        }
+        .notes ul {
+            padding-left: 16px;
+            line-height: 1.5;
+        }
+        .footer {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 10px;
+            color: #6b7280;
+        }
     </style>
 </head>
 <body>
@@ -94,7 +115,19 @@
                 </div>
                 <div style="text-align: right;">
                     <div class="label">Waktu</div>
-                    <div class="value">{{ $transaction->borrow_date?->format('n/j/Y, g:i:s A') ?? '-' }}</div>
+                    @php
+                        $borrowDateTime = '-';
+                        if (!empty($transaction->borrow_date)) {
+                            $datePart = $transaction->borrow_date->toDateString();
+                            $timePart = $transaction->borrow_time ?? '00:00:00';
+                            $borrowDateTime = \Carbon\Carbon::createFromFormat(
+                                'Y-m-d H:i:s',
+                                "{$datePart} {$timePart}",
+                                'Asia/Jakarta'
+                            )->format('n/j/Y, g:i:s A');
+                        }
+                    @endphp
+                    <div class="value">{{ $borrowDateTime }}</div>
                     <div style="margin-top: 10px;">
                         <div class="label">Petugas</div>
                         <div class="value">{{ $transaction->officer->name ?? '-' }}</div>
@@ -120,20 +153,20 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
-    </div>
-</body>
-</html>
-                <li>Alat harus dikembalikan dalam kondisi baik sebelum tanggal {{ \Carbon\Carbon::parse($transaction->expected_return_date)->format('d M Y') }}</li>
-                <li>Kerusakan atau kehilangan menjadi tanggung jawab peminjam</li>
-                <li>Keterlambatan pengembalian akan dicatat dalam sistem</li>
-            </ul>
-        </div>
 
-        <!-- Footer -->
-        <div class="footer">
-            <p>Dokumen ini digenerate secara otomatis oleh Radio Inventory System</p>
-            <p>© 2026 PT. Jakarta International Container Terminal (JICT)</p>
+            <div class="notes">
+                <div class="notes-title">Notes:</div>
+                <ul>
+                    <li>Alat harus dikembalikan dalam kondisi baik sebelum tanggal {{ \Carbon\Carbon::parse($transaction->expected_return_date)->format('d M Y') }}</li>
+                    <li>Kerusakan atau kehilangan menjadi tanggung jawab peminjam</li>
+                    <li>Keterlambatan pengembalian akan dicatat dalam sistem</li>
+                </ul>
+            </div>
+
+            <div class="footer">
+                <p>Dokumen ini digenerate secara otomatis oleh Radio Inventory System</p>
+                <p>© 2026 PT. Jakarta International Container Terminal (JICT)</p>
+            </div>
         </div>
     </div>
 </body>

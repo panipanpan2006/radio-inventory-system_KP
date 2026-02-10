@@ -6,9 +6,9 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-qrcode mr-3 text-blue-600"></i>Peminjaman (Scan QR)
+            <i class="fas fa-qrcode mr-3 text-blue-600"></i>Peminjaman dengan Scan QR
         </h1>
-        <p class="text-gray-600 mt-2">Cari alat, scan QR pekerja, lalu simpan peminjaman.</p>
+        <p class="text-gray-600 mt-2">Tambah alat, scan QR pekerja, lalu simpan peminjaman.</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">

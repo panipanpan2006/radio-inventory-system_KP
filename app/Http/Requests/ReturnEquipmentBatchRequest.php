@@ -19,9 +19,10 @@ class ReturnEquipmentBatchRequest extends FormRequest
             'items' => 'required|array|min:1',
             'items.*.equipment_id' => 'required|integer|exists:equipment,id',
             'items.*.condition' => 'required|in:good,damaged,lost,other',
-            'items.*.damage_description' => 'required_if:items.*.condition,damaged,lost,other|nullable|string|max:1000',
+            'items.*.damage_description' => 'required_if:items.*.condition,damaged,other|nullable|string|max:1000',
             'items.*.damage_photos' => 'required_if:items.*.condition,damaged|array|min:1',
-            'items.*.damage_photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120'
+            'items.*.damage_photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+            'lost_form_scan' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120'
         ];
     }
 

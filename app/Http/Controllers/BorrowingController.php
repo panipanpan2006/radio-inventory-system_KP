@@ -264,6 +264,7 @@ class BorrowingController extends Controller{
             'borrower_id' => $request->borrower_id,
             'officer_id' => Auth::id(),
             'borrow_date' => now(),
+            'borrow_time' => now()->format('H:i:s'),
             'expected_return_date' => $expectedReturnDate,
             'status' => 'borrowed',
             'notes' => $request->notes

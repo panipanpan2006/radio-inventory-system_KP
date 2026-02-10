@@ -115,9 +115,20 @@
                                     </a>
                                 </div>
                             </details>
-                            <a href="{{ route('returns.create') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('returns.create') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                <i class="fas fa-check"></i>{{ session('locale') === 'en' ? 'Process Return' : 'Proses Pengembalian' }}
-                            </a>
+                            <details class="group">
+                                <summary class="flex items-center gap-3 px-3 py-2 rounded-lg transition cursor-pointer text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-check"></i>{{ session('locale') === 'en' ? 'Returns' : 'Pengembalian' }}
+                                    <i class="fas fa-chevron-down ml-auto text-xs group-open:rotate-180 transition"></i>
+                                </summary>
+                                <div class="ml-7 mt-1 space-y-1">
+                                    <a href="{{ route('returns.create') }}" class="block px-3 py-2 rounded-lg transition {{ request()->routeIs('returns.create') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
+                                        <i class="fas fa-qrcode mr-2"></i>Scan QR
+                                    </a>
+                                    <a href="{{ route('returns.manual') }}" class="block px-3 py-2 rounded-lg transition {{ request()->routeIs('returns.manual') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
+                                        <i class="fas fa-pen-to-square mr-2"></i>Manual
+                                    </a>
+                                </div>
+                            </details>
                             <a href="{{ route('equipment.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('equipment.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-boxes"></i>Data Alat
                             </a>

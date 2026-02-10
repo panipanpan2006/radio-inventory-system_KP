@@ -6,6 +6,7 @@
     <title>Inventory Report - Radio Inventory</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        @page { size: A4; margin: 20mm; }
         body { font-family: Arial, sans-serif; color: #333; line-height: 1.6; }
         .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
         .header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #1e40af; padding-bottom: 20px; }

@@ -6,7 +6,7 @@
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-clipboard-check mr-3 text-green-600"></i>Detail Pengembalian Alat
+            <i class="fas fa-clipboard-check mr-3 text-green-600"></i>Pengecekan Alat
         </h1>
         <p class="text-gray-600 mt-2">Lengkapi kondisi setiap alat yang dipinjam sebelum menyimpan pengembalian.</p>
     </div>
@@ -24,23 +24,28 @@
                     <h2 class="text-lg font-semibold text-gray-900">
                         <i class="fas fa-file-signature mr-2 text-red-600"></i>Formulir Tanggung Jawab Kehilangan
                     </h2>
-                    <p class="text-sm text-gray-600">Harap isi alasan kehilangan untuk setiap alat yang hilang.</p>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full text-sm">
-                            <thead>
-                                <tr class="text-left border-b">
-                                    <th class="py-2 pr-4">Kode</th>
-                                    <th class="py-2 pr-4">Nama Alat</th>
-                                    <th class="py-2">Alasan Alat yang Hilang</th>
-                                </tr>
-                            </thead>
-                            <tbody id="lost-items-body"></tbody>
-                        </table>
+                    <p class="text-sm text-gray-600">Unduh formulir kehilangan untuk dicetak dan ditandatangani oleh pekerja.</p>
+
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-700">
+                        <div class="font-semibold mb-2">Daftar Alat Hilang</div>
+                        <ul id="lost-items-list" class="list-disc pl-5 space-y-1"></ul>
                     </div>
-                    <div class="pt-4 text-sm text-gray-700 space-y-2">
-                        <div>Tanggal: ...............................................</div>
-                        <div>Nama Pekerja: .......................................</div>
-                        <div>Tanda Tangan: .........................................</div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+                        <div class="flex flex-col items-start">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Unggah Formulir yang Sudah Ditandatangani *</label>
+                            <a id="lost-form-download" href="#" target="_blank" class="h-12 px-6 bg-red-600 text-white rounded-lg hover:bg-red-700 inline-flex items-center justify-center">
+                                <i class="fas fa-file-pdf mr-2"></i>Unduh PDF
+                            </a>
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="w-full border border-gray-300 rounded-lg overflow-hidden flex items-center">
+                                <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">Choose File</span>
+                                <span id="lost-form-filename" class="px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">No file chosen</span>
+                                <input type="file" id="lost_form_scan" name="lost_form_scan" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="hidden">
+                            </label>
+                            <p class="mt-1 text-xs text-gray-500">Maksimal 5 MB (JPG/JPEG/PNG/PDF)</p>
+                        </div>
                     </div>
                 </div>
 
@@ -91,7 +96,10 @@
     const borrowingData = @json($borrowing);
     const itemsContainer = document.getElementById('items-container');
     const lostForm = document.getElementById('lost-form');
-    const lostItemsBody = document.getElementById('lost-items-body');
+    const lostItemsList = document.getElementById('lost-items-list');
+    const lostFormDownload = document.getElementById('lost-form-download');
+    const lostFormScan = document.getElementById('lost_form_scan');
+    const lostFormFilename = document.getElementById('lost-form-filename');
 
     function createItemCard(detail) {
         const eq = detail.equipment;
@@ -126,7 +134,11 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Foto Kerusakan *</label>
-                    <input type="file" name="items[${eq.id}][damage_photos][]" class="damage-photos w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
+                    <label class="w-full border border-gray-300 rounded-lg overflow-hidden flex items-center bg-white">
+                        <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">Choose File</span>
+                        <span class="damage-filename px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">No file chosen</span>
+                        <input type="file" name="items[${eq.id}][damage_photos][]" class="damage-photos hidden" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
+                    </label>
                     <p class="mt-1 text-xs text-gray-500">Unggah beberapa foto (maksimal 5 MB per foto).</p>
                 </div>
             </div>
@@ -144,6 +156,7 @@
         const otherDesc = wrapper.querySelector('.other-desc');
         const descInput = wrapper.querySelector('.desc-input');
         const damagePhotos = wrapper.querySelector('.damage-photos');
+        const damageFilename = wrapper.querySelector('.damage-filename');
 
         const syncDesc = (value) => {
             descInput.value = value || '';
@@ -173,6 +186,20 @@
             updateLostForm();
         });
 
+        damagePhotos.addEventListener('change', () => {
+            if (!damageFilename) {
+                return;
+            }
+            const files = Array.from(damagePhotos.files || []);
+            if (!files.length) {
+                damageFilename.textContent = 'No file chosen';
+                return;
+            }
+            damageFilename.textContent = files.length === 1
+                ? files[0].name
+                : `${files.length} files selected`;
+        });
+
         return wrapper;
     }
 
@@ -184,36 +211,50 @@
 
         if (!lostItems.length) {
             lostForm.classList.add('hidden');
-            lostItemsBody.innerHTML = '';
+            lostItemsList.innerHTML = '';
+            if (lostFormDownload) {
+                lostFormDownload.href = '#';
+            }
+            if (lostFormScan) {
+                lostFormScan.required = false;
+                if (lostFormFilename) {
+                    lostFormFilename.textContent = 'No file chosen';
+                }
+            }
             return;
         }
 
         lostForm.classList.remove('hidden');
-        lostItemsBody.innerHTML = '';
+        lostItemsList.innerHTML = '';
+
+        const lostIds = [];
 
         lostItems.forEach(card => {
             const eqId = card.dataset.equipmentId;
             const title = card.querySelector('.text-lg').textContent;
             const [code, ...nameParts] = title.split(' - ');
             const name = nameParts.join(' - ');
-            const descInput = card.querySelector('.desc-input');
+            lostIds.push(eqId);
 
-            const row = document.createElement('tr');
-            row.className = 'border-b';
-            row.innerHTML = `
-                <td class="py-2 pr-4 font-medium text-gray-900">${code}</td>
-                <td class="py-2 pr-4">${name}</td>
-                <td class="py-2">
-                    <input type="text" data-equipment-id="${eqId}" class="lost-reason w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="Tuliskan alasan kehilangan..." required>
-                </td>
-            `;
+            const li = document.createElement('li');
+            li.textContent = `${code} - ${name}`;
+            lostItemsList.appendChild(li);
+        });
 
-            const reasonInput = row.querySelector('.lost-reason');
-            reasonInput.addEventListener('input', (e) => {
-                descInput.value = e.target.value || '';
-            });
+        if (lostFormDownload) {
+            lostFormDownload.href = `/returns/lost-form/pdf?borrowing_id=${encodeURIComponent(borrowingId)}&lost_ids=${encodeURIComponent(lostIds.join(','))}`;
+        }
+        if (lostFormScan) {
+            lostFormScan.required = true;
+        }
+    }
 
-            lostItemsBody.appendChild(row);
+    if (lostFormScan) {
+        lostFormScan.addEventListener('change', (event) => {
+            const file = event.target.files && event.target.files[0];
+            if (lostFormFilename) {
+                lostFormFilename.textContent = file ? file.name : 'No file chosen';
+            }
         });
     }
 
@@ -228,7 +269,7 @@
         document.getElementById('worker-phone').textContent = worker.phone || '-';
 
         document.getElementById('tx-code').textContent = tx.transaction_code || '-';
-        document.getElementById('tx-date').textContent = tx.borrow_date || '-';
+        document.getElementById('tx-date').textContent = formatBorrowDate(tx.borrow_date, tx.borrow_time);
         document.getElementById('tx-officer').textContent = tx.officer?.name || '-';
 
         const details = tx.details || [];
@@ -253,7 +294,7 @@
                 document.getElementById('worker-phone').textContent = worker.phone || '-';
 
                 document.getElementById('tx-code').textContent = tx.transaction_code || '-';
-                document.getElementById('tx-date').textContent = tx.borrow_date || '-';
+                document.getElementById('tx-date').textContent = formatBorrowDate(tx.borrow_date, tx.borrow_time);
                 document.getElementById('tx-officer').textContent = tx.officer?.name || '-';
 
                 const details = tx.details || [];
@@ -269,6 +310,32 @@
             .catch(() => {
                 itemsContainer.innerHTML = '<div class="bg-white rounded-lg shadow p-6 text-sm text-red-600">Gagal memuat data peminjaman.</div>';
             });
+    }
+
+    function formatBorrowDate(dateString, timeString) {
+        if (!dateString) return '-';
+        let isoString = dateString;
+        if (timeString) {
+            const datePart = dateString.split('T')[0].split(' ')[0];
+            isoString = `${datePart}T${timeString}`;
+        }
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return dateString;
+        const datePart = new Intl.DateTimeFormat('id-ID', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'Asia/Jakarta'
+        }).format(date);
+        const timePart = new Intl.DateTimeFormat('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Jakarta'
+        }).format(date);
+        return `${datePart} - ${timePart}`;
     }
 </script>
 @endsection

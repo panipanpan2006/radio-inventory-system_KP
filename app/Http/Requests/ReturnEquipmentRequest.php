@@ -23,7 +23,7 @@ class ReturnEquipmentRequest extends FormRequest{
             'equipment_id' => 'required|integer|exists:equipment,id',
             'receiver_officer_id' => 'required|integer|exists:users,id',
             'condition' => 'required|in:good,damaged,lost,other',
-            'damage_description' => 'required_if:condition,damaged,lost,other|nullable|string|max:1000',
+            'damage_description' => 'required_if:condition,damaged,other|nullable|string|max:1000',
             'damage_photo' => 'required_if:condition,damaged|nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'lost_form_scan' => 'required_if:condition,lost|nullable|file|mimes:jpg,jpeg,png,pdf|max:5120'
         ];

@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 class ReturnTransaction extends Model{
     protected $fillable = [
         'transaction_code', 'borrowing_transaction_id',
-        'receiver_officer_id', 'return_date', 'status', 'notes'
+        'receiver_officer_id', 'return_date', 'return_time', 'status', 'notes'
     ];
 
     protected $casts = [
         'return_date' => 'datetime',
+        'return_time' => 'string',
         'created_at' => 'datetime',
         'updated_at' => 'datetime'
     ];

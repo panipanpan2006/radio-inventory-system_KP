@@ -100,6 +100,11 @@ class BorrowingService{
                 ->first();
 
                 if ($transaction) {
+                    if (empty($transaction->borrow_time)) {
+                        $transaction->update([
+                            'borrow_time' => now()->format('H:i:s')
+                        ]);
+                    }
                     return [
                         'success' => true,
                         'message' => 'Peminjaman berhasil',

@@ -94,6 +94,11 @@ class ReturnService{
                 ])->where('transaction_code', $transactionCode)->first();
 
                 if ($transaction) {
+                    if (empty($transaction->return_time)) {
+                        $transaction->update([
+                            'return_time' => now()->format('H:i:s')
+                        ]);
+                    }
                     $detail = ($transaction->details ?? collect())
                         ->firstWhere('equipment_id', $data['equipment_id']);
                     if ($detail) {

@@ -6,7 +6,7 @@
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-undo mr-3 text-green-600"></i>Proses Pengembalian Alat
+            <i class="fas fa-undo mr-3 text-green-600"></i>Pengembalian Alat dengan Scan QR
         </h1>
         <p class="text-gray-600 mt-2">Scan QR Pekerja untuk menampilkan alat yang dipinjam, lalu periksa satu per satu.</p>
     </div>
@@ -33,7 +33,7 @@
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
                     <i class="fas fa-list mr-2 text-purple-600"></i>Pilih Transaksi Peminjaman
                 </h2>
-                <select id="borrowing-select" class="w-full px-4 py-2 border border-gray-300 rounded-lg" disabled>
+                <select id="borrowing-select" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100" disabled>
                     <option value="">-- Pilih Transaksi Aktif --</option>
                 </select>
 
@@ -61,7 +61,7 @@
         <div class="space-y-6">
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-user-check mr-2 text-blue-600"></i>Data Pekerja
+                    <i class="fas fa-user-check mr-2 text-blue-600"></i>Pengembalian Saat Ini
                 </h2>
                 <div id="worker-info" class="hidden space-y-2 text-sm text-gray-700">
                     <div><span class="text-gray-500">Nama:</span> <span id="worker-name" class="font-semibold">-</span></div>
@@ -152,10 +152,12 @@
                 activeBorrowings.forEach(tx => {
                     const option = document.createElement('option');
                     option.value = tx.id;
-                    option.textContent = `${tx.transaction_code} - ${tx.borrow_date}`;
+                    option.textContent = `${tx.transaction_code} - ${formatBorrowDate(tx.borrow_date, tx.borrow_time)}`;
                     borrowingSelect.appendChild(option);
                 });
                 borrowingSelect.disabled = activeBorrowings.length === 0;
+                borrowingSelect.classList.toggle('bg-gray-100', borrowingSelect.disabled);
+                borrowingSelect.classList.toggle('bg-white', !borrowingSelect.disabled);
             })
             .catch(() => {
                 alert('Gagal memuat data pekerja atau transaksi aktif.');
@@ -173,7 +175,7 @@
 
         document.getElementById('borrowing-details').classList.remove('hidden');
         document.getElementById('borrowing-code').textContent = tx.transaction_code;
-        document.getElementById('borrowing-date').textContent = tx.borrow_date || '-';
+        document.getElementById('borrowing-date').textContent = formatBorrowDate(tx.borrow_date, tx.borrow_time);
         document.getElementById('borrowing-officer').textContent = tx.officer?.name || '-';
         nextStepButton.disabled = false;
     });
@@ -186,5 +188,34 @@
         }
         window.location.href = `/returns/create/items?borrowing_id=${encodeURIComponent(selectedId)}`;
     });
+
+    borrowingSelect.classList.toggle('bg-gray-100', borrowingSelect.disabled);
+    borrowingSelect.classList.toggle('bg-white', !borrowingSelect.disabled);
+
+    function formatBorrowDate(dateString, timeString) {
+        if (!dateString) return '-';
+        let isoString = dateString;
+        if (timeString) {
+            const datePart = dateString.split('T')[0].split(' ')[0];
+            isoString = `${datePart}T${timeString}`;
+        }
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return dateString;
+        const datePart = new Intl.DateTimeFormat('id-ID', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'Asia/Jakarta'
+        }).format(date);
+        const timePart = new Intl.DateTimeFormat('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Jakarta'
+        }).format(date);
+        return `${datePart} - ${timePart}`;
+    }
 </script>
 @endsection

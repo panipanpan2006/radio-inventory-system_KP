@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>QR Code</title>
     <style>
+        @page { size: A4; margin: 20mm; }
         body { font-family: DejaVu Sans, sans-serif; color: #111827; }
         .container { width: 100%; padding: 24px; }
         .card { border: none; border-radius: 10px; padding: 20px; background: linear-gradient(180deg, #e2f0ff 0%, #ffffff 100%); }

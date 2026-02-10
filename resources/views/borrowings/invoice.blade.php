@@ -19,7 +19,19 @@
             <div class="text-right">
                 <div class="text-sm text-gray-500">Waktu</div>
                 <div class="text-base font-semibold text-gray-800">
-                    {{ $transaction->borrow_date?->format('n/j/Y, g:i:s A') ?? '-' }}
+                    @php
+                        $borrowDateTime = '-';
+                        if (!empty($transaction->borrow_date)) {
+                            $datePart = $transaction->borrow_date->toDateString();
+                            $timePart = $transaction->borrow_time ?? '00:00:00';
+                            $borrowDateTime = \Carbon\Carbon::createFromFormat(
+                                'Y-m-d H:i:s',
+                                "{$datePart} {$timePart}",
+                                'Asia/Jakarta'
+                            )->format('n/j/Y, g:i:s A');
+                        }
+                    @endphp
+                    {{ $borrowDateTime }}
                 </div>
                 <div class="mt-3">
                     <div class="text-sm text-gray-500">Petugas</div>

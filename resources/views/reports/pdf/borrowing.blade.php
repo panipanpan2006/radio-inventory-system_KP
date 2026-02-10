@@ -8,6 +8,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, sans-serif; color: #333; line-height: 1.6; }
         .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+        @page { size: A4; margin: 20mm; }
         .header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #1e40af; padding-bottom: 20px; }
         .header h1 { color: #1e40af; font-size: 24px; margin-bottom: 5px; }
         .header p { color: #666; font-size: 14px; }

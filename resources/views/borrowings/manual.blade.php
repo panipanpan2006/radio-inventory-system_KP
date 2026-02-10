@@ -6,7 +6,7 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-clipboard-list mr-3 text-blue-600"></i>Peminjaman (Manual)
+            <i class="fas fa-clipboard-list mr-3 text-blue-600"></i>Peminjaman Manual
         </h1>
         <p class="text-gray-600 mt-2">Pilih pekerja atau tambah manual, lalu pilih alat.</p>
     </div>
@@ -30,7 +30,7 @@
                             <tr>
                                 <th class="text-left py-2 px-3">Nama Pekerja</th>
                                 <th class="text-left py-2 px-3">NIK</th>
-                                <th class="text-left py-2 px-3">Aksi</th>
+                                <th class="text-right py-2 px-3">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="worker-results">
@@ -40,18 +40,13 @@
                 </div>
                 <div id="worker-pagination" class="mt-4 flex flex-wrap justify-center gap-2"></div>
 
-                <div class="mt-6 border-t pt-4">
-                    <h3 class="text-sm font-semibold text-gray-900 mb-2">Tidak ada di list? Tambah manual</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input id="new-name" type="text" placeholder="Nama" class="px-3 py-2 border border-gray-300 rounded-lg">
-                        <input id="new-nik" type="text" placeholder="NIK" class="px-3 py-2 border border-gray-300 rounded-lg">
-                        <input id="new-email" type="email" placeholder="Email (opsional)" class="px-3 py-2 border border-gray-300 rounded-lg">
-                        <input id="new-phone" type="text" placeholder="No. HP" class="px-3 py-2 border border-gray-300 rounded-lg">
+                <div class="mt-6">
+                    <p class="mb-3 text-sm text-gray-600">Catatan : Apabila pekerja tidak ditemukan, maka pekerja harus melakukan pendaftaran akun</p>
+                    <div class="flex justify-end">
+                        <button id="cancel-worker" type="button" class="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                            <i class="fas fa-times mr-2"></i>Batal Pilih
+                        </button>
                     </div>
-                    <p class="mt-2 text-xs text-gray-500">Catatan : Apabila pekerja tidak memiliki akun, maka perlu mengumpulkan Kartu KTP atau Kartu SIM</p>
-                    <button id="add-worker" type="button" class="mt-3 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                        <i class="fas fa-user-plus mr-2"></i>Tambah Pekerja
-                    </button>
                 </div>
             </div>
 
@@ -123,13 +118,13 @@
             return;
         }
         const html = items.map(eq => `
-            <tr class="border-b">
+            <tr class="border-b border-gray-200/50 hover:bg-blue-50">
                 <td class="py-2 px-3 font-medium text-gray-900">${eq.code}</td>
                 <td class="py-2 px-3 text-gray-700">${eq.name}</td>
                 <td class="py-2 px-3 text-gray-600">${eq.type?.name || '-'}</td>
                 <td class="py-2 px-3 text-gray-600">${eq.status?.status_name || '-'}</td>
                 <td class="py-2 px-3">
-                    <button type="button" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm" onclick='addEquipment(${eq.id}, ${JSON.stringify(eq.code)}, ${JSON.stringify(eq.name)}, ${JSON.stringify(eq.type?.name || "-")})'>+ Add</button>
+                    <button type="button" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700" onclick='addEquipment(${eq.id}, ${JSON.stringify(eq.code)}, ${JSON.stringify(eq.name)}, ${JSON.stringify(eq.type?.name || "-")})'>+ Add</button>
                 </td>
             </tr>
         `).join('');
@@ -176,11 +171,11 @@
             return;
         }
         const html = items.map(worker => `
-            <tr class="border-b">
+            <tr class="border-b border-gray-200/50 hover:bg-blue-50">
                 <td class="py-2 px-3 text-gray-700">${worker.name}</td>
                 <td class="py-2 px-3 text-gray-600">${worker.nik || '-'}</td>
-                <td class="py-2 px-3">
-                    <button type="button" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm" onclick='selectWorker(${worker.id}, ${JSON.stringify(worker.name)}, ${JSON.stringify(worker.nik || "-")})'>Pilih</button>
+                <td class="py-2 px-3 text-right">
+                    <button type="button" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700" onclick='selectWorker(${worker.id}, ${JSON.stringify(worker.name)}, ${JSON.stringify(worker.nik || "-")})'>Pilih</button>
                 </td>
             </tr>
         `).join('');
@@ -300,20 +295,11 @@
         loadWorkers(1);
     });
 
-    document.getElementById('add-worker').addEventListener('click', () => {
-        const payload = {
-            name: document.getElementById('new-name').value,
-            nik: document.getElementById('new-nik').value,
-            email: document.getElementById('new-email').value,
-            phone: document.getElementById('new-phone').value,
-        };
-        axios.post('/web-api/users/worker-quick-create', payload)
-            .then(res => {
-                const user = res.data.data;
-                selectWorker(user.id, user.name, user.nik);
-                loadWorkers(1);
-            })
-            .catch(() => alert('Gagal menambah pekerja.'));
+    document.getElementById('cancel-worker').addEventListener('click', () => {
+        workerData = null;
+        document.getElementById('worker-name').textContent = '-';
+        document.getElementById('worker-nik').textContent = '-';
+        toggleSave();
     });
 
     document.getElementById('save-borrowing').addEventListener('click', () => {

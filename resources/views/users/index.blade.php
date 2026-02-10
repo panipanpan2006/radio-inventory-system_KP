@@ -153,7 +153,7 @@
             <button type="button" onclick="closeActivationModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
                 {{ session('locale') === 'en' ? 'Cancel' : 'Batal' }}
             </button>
-            <button type="button" onclick="confirmActivation()" class="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+            <button type="button" id="activation-confirm-btn" onclick="confirmActivation()" class="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
                 {{ session('locale') === 'en' ? 'Approve & Activate' : 'Setujui & Aktifkan' }}
             </button>
         </div>
@@ -324,16 +324,39 @@
         const action = document.getElementById('activation-action').value;
         const roleWrap = document.getElementById('activation-role-wrap');
         const reasonWrap = document.getElementById('activation-reason-wrap');
+        const confirmBtn = document.getElementById('activation-confirm-btn');
+        const isEn = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
 
         if (action === 'approve') {
             roleWrap.classList.remove('hidden');
             reasonWrap.classList.add('hidden');
+            if (confirmBtn) {
+                confirmBtn.textContent = isEn ? 'Approve & Activate' : 'Setujui & Aktifkan';
+                confirmBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                confirmBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+            }
         } else if (action === 'reject' || action === 'delete') {
             roleWrap.classList.add('hidden');
             reasonWrap.classList.remove('hidden');
+            if (confirmBtn) {
+                if (action === 'delete') {
+                    confirmBtn.textContent = isEn ? 'Delete Account' : 'Hapus Akun';
+                    confirmBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                    confirmBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+                } else {
+                    confirmBtn.textContent = isEn ? 'Confirm' : 'Konfirmasi';
+                    confirmBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                    confirmBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+                }
+            }
         } else {
             roleWrap.classList.add('hidden');
             reasonWrap.classList.add('hidden');
+            if (confirmBtn) {
+                confirmBtn.textContent = isEn ? 'Approve & Activate' : 'Setujui & Aktifkan';
+                confirmBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                confirmBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+            }
         }
     }
 
@@ -373,6 +396,13 @@
             errorEl.textContent = "{{ session('locale') === 'en' ? 'Active users cannot be deleted.' : 'Akun aktif tidak dapat dihapus.' }}";
             errorEl.classList.remove('hidden');
             return;
+        }
+
+        if (action === 'delete') {
+            const confirmMessage = "{{ session('locale') === 'en' ? 'Are you sure you want to delete this account? This action cannot be undone.' : 'Apakah Anda yakin ingin menghapus akun ini? Tindakan ini tidak dapat dibatalkan.' }}";
+            if (!confirm(confirmMessage)) {
+                return;
+            }
         }
 
         axios.post(`/users/${userId}/activate`, { action, role_id: roleId, reason })
