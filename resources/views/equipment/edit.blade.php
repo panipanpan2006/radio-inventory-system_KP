@@ -174,13 +174,17 @@
                         <img src="{{ \Illuminate\Support\Facades\Storage::url($equipment->image_path) }}" alt="{{ $equipment->name }}" class="w-full h-48 object-cover rounded-lg border border-gray-200">
                     </div>
                 @endif
-                <input
-                    type="file"
-                    id="image"
-                    name="image"
-                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                    class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent @error('image') border-red-500 @enderror"
-                >
+                <label class="w-full border border-gray-300 rounded-lg overflow-hidden flex items-center bg-white @error('image') border-red-500 @enderror">
+                    <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">Choose File</span>
+                    <span id="equipment-image-filename" class="px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">No file chosen</span>
+                    <input
+                        type="file"
+                        id="image"
+                        name="image"
+                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                        class="hidden"
+                    >
+                </label>
                 <p class="mt-1 text-xs text-gray-500">Maksimal 1 MB (File yang didukung .jpg/.jpeg, .png)</p>
                 @if($equipment->image_path)
                     <div class="mt-3">
@@ -213,4 +217,15 @@
         </form>
     </div>
 </div>
+
+<script>
+    const equipmentImageInput = document.getElementById('image');
+    const equipmentImageFilename = document.getElementById('equipment-image-filename');
+    if (equipmentImageInput && equipmentImageFilename) {
+        equipmentImageInput.addEventListener('change', (event) => {
+            const file = event.target.files && event.target.files[0];
+            equipmentImageFilename.textContent = file ? file.name : 'No file chosen';
+        });
+    }
+</script>
 @endsection

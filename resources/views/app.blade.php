@@ -15,7 +15,7 @@
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 
         <!-- Icons -->
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -23,11 +23,11 @@
         <!-- Styles -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="bg-gray-50 font-sans antialiased">
+    <body class="font-sans antialiased">
         <div id="app-shell" class="min-h-screen flex flex-col transition-transform duration-300 ease-in-out">
             <!-- Navigation -->
             @auth
-                <nav class="bg-white border-b border-gray-200 shadow-sm">
+                <nav class="app-nav border-b border-gray-200 shadow-sm">
                     <div class="px-4 sm:px-6 lg:px-8">
                         <div class="flex justify-between items-center h-16">
                             <!-- Logo -->
@@ -51,7 +51,7 @@
                 </nav>
 
                 <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 opacity-0 pointer-events-none transition-opacity duration-300 z-40"></div>
-                <aside id="sidebar" class="fixed inset-y-0 right-0 w-64 bg-white shadow-xl translate-x-full transition-transform duration-300 z-50 flex flex-col h-screen">
+                <aside id="sidebar" class="app-sidebar fixed inset-y-0 right-0 w-64 shadow-xl translate-x-full transition-transform duration-300 z-50 flex flex-col h-screen">
                     <div class="h-16 px-4 flex items-center gap-3 border-b border-gray-200">
                         <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
                             <i class="fas fa-microphone text-white font-bold text-lg"></i>
@@ -68,9 +68,6 @@
                             </a>
                             <a href="{{ route('users.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('users.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-users"></i>{{ session('locale') === 'en' ? 'Users' : 'Pengguna' }}
-                            </a>
-                            <a href="{{ route('workers.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('workers.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                <i class="fas fa-users"></i>Data Pekerja
                             </a>
                             <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('reports.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-file-alt"></i>Riwayat & Laporan
@@ -90,9 +87,6 @@
                             </a>
                             <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('reports.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-file-alt"></i>Riwayat & Laporan
-                            </a>
-                            <a href="{{ route('workers.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('workers.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                <i class="fas fa-users"></i>Data Pekerja
                             </a>
                             <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('notifications.index') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-bell"></i>{{ session('locale') === 'en' ? 'Notifications' : 'Notifikasi' }}
@@ -351,7 +345,9 @@
             const toastContainer = document.getElementById('realtime-toast-container');
             const seenNotifications = new Set();
             const seenKey = 'realtime_seen_notifications';
-            const realtimeDisabledKey = 'realtime_toast_disabled';
+            const lastSeenKey = 'realtime_last_seen';
+            const pollIntervalMs = 30000;
+            let lastSeen = sessionStorage.getItem(lastSeenKey) || '';
 
             try {
                 const stored = JSON.parse(sessionStorage.getItem(seenKey) || '[]');
@@ -406,13 +402,50 @@
                 }
             }
 
+            function normalizeTimestamp(value) {
+                if (!value) return null;
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return null;
+                return date.toISOString();
+            }
+
+            function updateLastSeen(items) {
+                const newest = items
+                    .map(item => normalizeTimestamp(item.created_at))
+                    .filter(Boolean)
+                    .sort()
+                    .pop();
+                if (newest) {
+                    lastSeen = newest;
+                    sessionStorage.setItem(lastSeenKey, newest);
+                }
+            }
+
             function fetchRealtimeNotifications() {
                 if (!canRealtime) return;
-                if (sessionStorage.getItem(realtimeDisabledKey) === '1') return;
-                axios.get('/web-api/notifications')
+                const params = {};
+                if (lastSeen) {
+                    params.since = lastSeen;
+                }
+                axios.get('/web-api/notifications', { params })
                     .then(response => {
                         const items = response.data.data || [];
-                        items.forEach(item => {
+                        if (!lastSeen) {
+                            if (items.length) {
+                                updateLastSeen(items);
+                            } else {
+                                lastSeen = new Date().toISOString();
+                                sessionStorage.setItem(lastSeenKey, lastSeen);
+                            }
+                            return;
+                        }
+
+                        const freshItems = items.filter(item => {
+                            const created = normalizeTimestamp(item.created_at);
+                            return created && created > lastSeen;
+                        });
+
+                        freshItems.forEach(item => {
                             const key = `${item.type}|${item.created_at}|${item.message}`;
                             if (!seenNotifications.has(key)) {
                                 seenNotifications.add(key);
@@ -421,7 +454,6 @@
                         });
 
                         sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seenNotifications)));
-                        sessionStorage.setItem(realtimeDisabledKey, '1');
 
                         if (seenNotifications.size > 100) {
                             const keep = Array.from(seenNotifications).slice(-50);
@@ -429,12 +461,15 @@
                             keep.forEach(k => seenNotifications.add(k));
                             sessionStorage.setItem(seenKey, JSON.stringify(Array.from(seenNotifications)));
                         }
+
+                        updateLastSeen(items);
                     })
                     .catch(() => {});
             }
 
             if (canRealtime) {
                 fetchRealtimeNotifications();
+                setInterval(fetchRealtimeNotifications, pollIntervalMs);
             }
 
             if (canRealtime && 'Notification' in window) {

@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Models\Equipment;
 use App\Models\AuditLog;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class NotificationController extends Controller
@@ -18,10 +20,11 @@ class NotificationController extends Controller
         return view('notifications.index');
     }
 
-    public function list(): JsonResponse
+    public function list(Request $request): JsonResponse
     {
         $user = Auth::user();
         $role = $user?->role?->name;
+        $since = $request->query('since');
 
         $notifications = [];
 
@@ -168,6 +171,35 @@ class NotificationController extends Controller
                 'icon' => 'fa-gear',
                 'color' => 'purple'
             ]);
+        }
+
+        $cutoff = Carbon::now()->subDay();
+        $notifications = array_filter($notifications, function ($item) use ($cutoff) {
+            if (empty($item['created_at'])) {
+                return false;
+            }
+            try {
+                return Carbon::parse($item['created_at'])->gte($cutoff);
+            } catch (\Exception $e) {
+                return false;
+            }
+        });
+
+        if ($since) {
+            try {
+                $sinceTime = Carbon::parse($since);
+                $notifications = array_filter($notifications, function ($item) use ($sinceTime) {
+                    if (empty($item['created_at'])) {
+                        return false;
+                    }
+                    try {
+                        return Carbon::parse($item['created_at'])->gt($sinceTime);
+                    } catch (\Exception $e) {
+                        return false;
+                    }
+                });
+            } catch (\Exception $e) {
+            }
         }
 
         usort($notifications, function ($a, $b) {

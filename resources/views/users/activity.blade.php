@@ -88,38 +88,6 @@
         </div>
     </div>
 
-    <!-- Active Transactions -->
-    <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
-            <h2 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                <i class="fas fa-bolt text-purple-600"></i>{{ session('locale') === 'en' ? 'Active Borrowing Transactions' : 'Transaksi Peminjaman Aktif' }}
-            </h2>
-            <div class="w-full md:w-72">
-                <input id="activity-search" type="text" placeholder="{{ session('locale') === 'en' ? 'Search name, code, equipment...' : 'Cari nama, kode, alat...' }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-            </div>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="border-b border-gray-200">
-                    <tr>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Transaction Code' : 'Kode Transaksi' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Officer' : 'Petugas' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Worker' : 'Pekerja' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Equipment' : 'Alat' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Borrowed Date' : 'Tanggal Pinjam' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Expected Return' : 'Estimasi Kembali' }}</th>
-                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Status' : 'Status' }}</th>
-                    </tr>
-                </thead>
-                <tbody id="active-transactions-body">
-                    <tr class="border-b border-gray-100">
-                        <td colspan="7" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'Loading...' : 'Memuat...' }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
     <!-- All Users (Officers & Workers) -->
     <div class="bg-white rounded-lg shadow p-6 mt-8">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-4">
@@ -132,12 +100,6 @@
                     <option value="">{{ session('locale') === 'en' ? 'All Roles' : 'Semua Role' }}</option>
                     <option value="Petugas">{{ session('locale') === 'en' ? 'Officer' : 'Petugas' }}</option>
                     <option value="Pekerja">{{ session('locale') === 'en' ? 'Worker' : 'Pekerja' }}</option>
-                </select>
-                <select id="users-per-page" class="w-full md:w-36 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-                    <option value="all">{{ session('locale') === 'en' ? 'All' : 'Semua' }}</option>
-                    <option value="10" selected>10</option>
-                    <option value="25">25</option>
-                    <option value="100">100</option>
                 </select>
             </div>
         </div>
@@ -160,6 +122,10 @@
                 </tbody>
             </table>
         </div>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <div id="users-pagination-info" class="text-xs text-gray-500"></div>
+            <div id="users-pagination" class="flex flex-wrap justify-center gap-2"></div>
+        </div>
         <div class="mt-4 text-sm text-gray-500" id="users-total"></div>
     </div>
 </div>
@@ -179,6 +145,24 @@
         if (!value || value === 0 || value === '0') return '-';
         const date = new Date(value);
         return isNaN(date.getTime()) ? '-' : date.toLocaleString();
+    }
+
+    function formatLastActive(value) {
+        if (!value || value === 0 || value === '0') return '-';
+        const isNumber = typeof value === 'number' || (/^\d+$/.test(String(value)));
+        const timestamp = isNumber ? Number(value) : null;
+        if (isNumber && (!timestamp || timestamp <= 0)) return '-';
+        const date = isNumber ? new Date(timestamp * 1000) : new Date(value);
+        if (isNaN(date.getTime())) return '-';
+        return new Intl.DateTimeFormat('en-US', {
+            month: 'numeric',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+        }).format(date);
     }
 
     function renderUserList(targetId, users, emptyText) {
@@ -207,49 +191,6 @@
                         <p class="text-xs font-medium text-gray-700">${lastActivity}</p>
                     </div>
                 </div>
-            `;
-        }).join('');
-    }
-
-    function renderTransactions() {
-        const tbody = document.getElementById('active-transactions-body');
-        if (!tbody) return;
-
-        const search = (document.getElementById('activity-search')?.value || '').toLowerCase();
-        const filtered = (activityData.active_transactions || []).filter(tx => {
-            const code = String(tx.transaction_code || '').toLowerCase();
-            const officer = String(tx.officer?.name || '').toLowerCase();
-            const worker = String(tx.borrower?.name || '').toLowerCase();
-            const equipment = String(tx.equipment_codes || tx.equipment_names || '').toLowerCase();
-            return code.includes(search) || officer.includes(search) || worker.includes(search) || equipment.includes(search);
-        });
-
-        if (!filtered.length) {
-            tbody.innerHTML = `
-                <tr class="border-b border-gray-100">
-                    <td colspan="7" class="py-4 px-3 text-center text-gray-500">${isEnglish ? 'No active transactions' : 'Belum ada transaksi aktif'}</td>
-                </tr>
-            `;
-            return;
-        }
-
-        tbody.innerHTML = filtered.map(tx => {
-            const borrowedDate = formatDate(tx.borrow_date);
-            const expectedDate = formatDate(tx.expected_return_date);
-            const equipmentText = tx.equipment_codes || tx.equipment_names || '-';
-            const statusLabel = isEnglish ? 'Borrowed' : 'Dipinjam';
-            return `
-                <tr class="border-b border-gray-100 hover:bg-gray-50">
-                    <td class="py-2 px-3 text-gray-900 font-medium">${tx.transaction_code || '-'}</td>
-                    <td class="py-2 px-3 text-gray-600">${tx.officer?.name || '-'}</td>
-                    <td class="py-2 px-3 text-gray-600">${tx.borrower?.name || '-'}</td>
-                    <td class="py-2 px-3 text-gray-600">${equipmentText}</td>
-                    <td class="py-2 px-3 text-gray-600">${borrowedDate}</td>
-                    <td class="py-2 px-3 text-gray-600">${expectedDate}</td>
-                    <td class="py-2 px-3 text-gray-600">
-                        <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">${statusLabel}</span>
-                    </td>
-                </tr>
             `;
         }).join('');
     }
@@ -283,7 +224,7 @@
                     <td class="py-2 px-3 text-gray-600">
                         <span class="px-2 py-1 text-xs rounded-full ${statusClass}">${statusLabel}</span>
                     </td>
-                    <td class="py-2 px-3 text-gray-600">${formatDate(user.last_activity ? new Date(user.last_activity * 1000).toISOString() : null)}</td>
+                    <td class="py-2 px-3 text-gray-600">${formatLastActive(user.last_activity)}</td>
                 </tr>
             `;
         }).join('');
@@ -293,6 +234,45 @@
                 ? (isEnglish ? `Total: ${usersMeta.total} users` : `Total: ${usersMeta.total} pengguna`)
                 : '';
         }
+    }
+
+    function renderUsersPagination(meta) {
+        const container = document.getElementById('users-pagination');
+        const info = document.getElementById('users-pagination-info');
+        if (!container || !meta) return;
+        const currentPage = meta.current_page || 1;
+        const lastPage = meta.last_page || 1;
+
+        if (lastPage <= 1) {
+            container.innerHTML = '';
+            if (info) info.textContent = '';
+            return;
+        }
+
+        if (info) {
+            info.textContent = isEnglish
+                ? `Total pages: ${lastPage}`
+                : `Total halaman: ${lastPage}`;
+        }
+
+        let html = '';
+        if (currentPage > 1) {
+            html += `<button onclick="loadUsersList(1)" class="px-3 py-1 border border-gray-300 rounded-lg hover:bg-blue-50">«</button>`;
+            html += `<button onclick="loadUsersList(${currentPage - 1})" class="px-3 py-1 border border-gray-300 rounded-lg hover:bg-blue-50">‹</button>`;
+        }
+
+        const start = Math.max(1, currentPage - 2);
+        const end = Math.min(lastPage, currentPage + 2);
+        for (let i = start; i <= end; i++) {
+            html += `<button onclick="loadUsersList(${i})" class="px-3 py-1 rounded-lg ${i === currentPage ? 'bg-blue-600 text-white' : 'border border-gray-300 hover:bg-blue-50'}">${i}</button>`;
+        }
+
+        if (currentPage < lastPage) {
+            html += `<button onclick="loadUsersList(${currentPage + 1})" class="px-3 py-1 border border-gray-300 rounded-lg hover:bg-blue-50">›</button>`;
+            html += `<button onclick="loadUsersList(${lastPage})" class="px-3 py-1 border border-gray-300 rounded-lg hover:bg-blue-50">»</button>`;
+        }
+
+        container.innerHTML = html;
     }
 
     function renderActivity() {
@@ -307,7 +287,6 @@
 
         renderUserList('active-officers-list', officers, isEnglish ? 'No active officers' : 'Tidak ada petugas aktif');
         renderUserList('active-workers-list', workers, isEnglish ? 'No active workers' : 'Tidak ada pekerja aktif');
-        renderTransactions();
     }
 
     function loadActivity() {
@@ -321,19 +300,24 @@
             });
     }
 
-    function loadUsersList() {
+    function loadUsersList(page = 1) {
         const search = document.getElementById('users-search')?.value || '';
         const role = document.getElementById('users-role')?.value || '';
-        const perPage = document.getElementById('users-per-page')?.value || '10';
+        const perPage = '10';
 
         axios.get('/web-api/users/activity-list', {
-            params: { search, role, per_page: perPage }
+            params: { search, role, per_page: perPage, page }
         })
             .then(response => {
                 const payload = response.data.data || [];
                 usersList = payload.data || payload || [];
                 usersMeta = payload.total ? payload : { total: usersList.length };
                 renderUsersTable();
+                if (payload.total) {
+                    renderUsersPagination(payload);
+                } else {
+                    renderUsersPagination({ current_page: 1, last_page: 1 });
+                }
             })
             .catch(error => {
                 console.error('Failed to load users list:', error);
@@ -343,16 +327,10 @@
     document.addEventListener('DOMContentLoaded', function() {
         loadActivity();
         loadUsersList();
-        const searchInput = document.getElementById('activity-search');
-        if (searchInput) {
-            searchInput.addEventListener('input', renderTransactions);
-        }
         const usersSearch = document.getElementById('users-search');
         const usersRole = document.getElementById('users-role');
-        const usersPerPage = document.getElementById('users-per-page');
-        if (usersSearch) usersSearch.addEventListener('input', loadUsersList);
-        if (usersRole) usersRole.addEventListener('change', loadUsersList);
-        if (usersPerPage) usersPerPage.addEventListener('change', loadUsersList);
+        if (usersSearch) usersSearch.addEventListener('input', () => loadUsersList(1));
+        if (usersRole) usersRole.addEventListener('change', () => loadUsersList(1));
         setInterval(loadActivity, 10000);
     });
 </script>

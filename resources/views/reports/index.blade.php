@@ -109,6 +109,27 @@
             </div>
         </div>
 
+        @if(in_array(auth()->user()->role->name, ['Admin', 'Manager']))
+            <!-- Loss Report -->
+            <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
+                <div class="bg-yellow-50 px-6 py-4 border-b border-yellow-200 flex items-center gap-3">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-file-circle-xmark text-yellow-600 text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Loss Report' : 'Laporan Kehilangan' }}</h3>
+                </div>
+                <div class="p-6">
+                    <p class="text-gray-600 text-sm mb-4">{{ session('locale') === 'en' ? 'Uploaded loss forms and loss timestamps' : 'Formulir kehilangan yang diunggah dan waktu kehilangannya' }}</p>
+                    <button
+                        onclick="loadReportForm('lost')"
+                        class="w-full bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 transition font-medium text-sm"
+                    >
+                        <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'View Report' : 'Lihat Laporan' }}
+                    </button>
+                </div>
+            </div>
+        @endif
+
         @if(auth()->user()->role->name === 'Admin')
             <!-- Audit Log -->
             <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
@@ -154,6 +175,7 @@
                 inventory: 'Inventory',
                 user_activity: 'Worker Activity',
                 damage: 'Damage',
+                lost: 'Loss',
                 audit: 'Audit Logs'
             }
             : {
@@ -162,6 +184,7 @@
                 inventory: 'Inventaris',
                 user_activity: 'Aktivitas Pekerja',
                 damage: 'Kerusakan',
+                lost: 'Kehilangan',
                 audit: 'Log Audit'
             };
 
@@ -177,6 +200,11 @@
 
         if (reportType === 'inventory') {
             renderInventorySection();
+            return;
+        }
+
+        if (reportType === 'lost') {
+            renderLostSection();
             return;
         }
         const selectedLabel = reportLabels[reportType] ?? reportType;
@@ -586,6 +614,119 @@
         }
     }
 
+    function renderLostSection() {
+        const isEnglish = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
+        const title = isEnglish ? 'Loss Report' : 'Laporan Kehilangan';
+        const subtitle = isEnglish
+            ? 'View uploaded loss forms with their timestamps'
+            : 'Lihat formulir kehilangan yang diunggah beserta waktunya';
+
+        const html = `
+            <div class="bg-white rounded-lg shadow p-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-2 flex items-center gap-2">
+                    <i class="fas fa-file-circle-xmark text-yellow-600"></i>${title}
+                </h2>
+                <p class="text-gray-600 mb-6">${subtitle}</p>
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">${isEnglish ? 'Date From' : 'Tanggal Mulai'}</label>
+                        <input type="date" id="lost-date-from" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">${isEnglish ? 'Date To' : 'Tanggal Akhir'}</label>
+                        <input type="date" id="lost-date-to" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">${isEnglish ? 'Format' : 'Format'}</label>
+                        <select id="lost-format" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                            <option value="view">${isEnglish ? 'View Online' : 'Lihat Online'}</option>
+                            <option value="pdf">${isEnglish ? 'Download PDF' : 'Unduh PDF'}</option>
+                            <option value="excel">${isEnglish ? 'Download Excel' : 'Unduh Excel'}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">${isEnglish ? 'Show' : 'Tampilkan'}</label>
+                        <select id="lost-per-page" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
+                            <option value="all">${isEnglish ? 'All' : 'Semua'}</option>
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="generateLostReport()" class="w-full bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 transition font-medium">
+                            <i class="fas fa-download mr-2"></i>${isEnglish ? 'Generate' : 'Buat Laporan'}
+                        </button>
+                    </div>
+                </div>
+                <div id="lost-result" class="mt-6"></div>
+            </div>
+        `;
+
+        document.getElementById('report-container').innerHTML = html;
+        const perPage = document.getElementById('lost-per-page');
+        if (perPage) {
+            perPage.addEventListener('change', () => {
+                reportPagination['lost-result'] = 1;
+                if (reportCache['lost-result']) {
+                    renderReportTable('lost-result');
+                }
+            });
+        }
+    }
+
+    function generateLostReport() {
+        const dateFrom = document.getElementById('lost-date-from')?.value || '';
+        const dateTo = document.getElementById('lost-date-to')?.value || '';
+        const format = document.getElementById('lost-format')?.value || 'view';
+
+        if (format === 'view') {
+            const reportDisplay = document.getElementById('lost-result');
+            if (reportDisplay) {
+                reportDisplay.innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-4xl text-yellow-600"></i><p class="mt-4 text-gray-600">{{ session('locale') === 'en' ? 'Loading loss report...' : 'Memuat laporan kehilangan...' }}</p></div>';
+            }
+
+            axios.get('/reports/generate', {
+                params: {
+                    type: 'lost',
+                    start_date: dateFrom,
+                    end_date: dateTo,
+                    format: 'view'
+                }
+            })
+                .then(response => {
+                    displayReport(response.data.data, 'lost', 'lost-result');
+                })
+                .catch(error => {
+                    console.error('Failed to load loss report:', error);
+                    if (reportDisplay) {
+                        reportDisplay.innerHTML = '<div class="text-center py-8 text-red-600"><i class="fas fa-exclamation-circle text-4xl"></i><p class="mt-4">{{ session('locale') === 'en' ? 'Failed to load loss report' : 'Gagal memuat laporan kehilangan' }}</p></div>';
+                    }
+                });
+            return;
+        }
+
+        const params = {
+            type: 'lost',
+            start_date: dateFrom,
+            end_date: dateTo,
+            format: format
+        };
+        const queryString = Object.keys(params)
+            .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(params[key]))
+            .join('&');
+
+        if (format === 'pdf') {
+            showNotification('{{ session('locale') === 'en' ? 'Opening PDF preview...' : 'Membuka pratinjau PDF...' }}', 'info');
+            window.open(`/reports/export?${queryString}`, '_blank');
+            return;
+        }
+
+        showNotification('{{ session('locale') === 'en' ? 'Downloading report...' : 'Mengunduh laporan...' }}', 'info');
+        window.location.href = `/reports/export?${queryString}`;
+    }
+
     function showNotification(message, type) {
         const colors = {
             success: 'bg-green-100 border-green-500 text-green-800',
@@ -622,6 +763,7 @@
         if (targetId === 'report-result') return document.getElementById('report-per-page')?.value || '10';
         if (targetId === 'inventory-result') return document.getElementById('inv-per-page')?.value || '10';
         if (targetId === 'user-activity-result') return document.getElementById('ua-per-page')?.value || '10';
+        if (targetId === 'lost-result') return document.getElementById('lost-per-page')?.value || '10';
         return '10';
     }
 
@@ -662,6 +804,11 @@
 
         if (reportType === 'damage') {
             displayDamageReport(data, targetId, perPage, currentPage);
+            return;
+        }
+
+        if (reportType === 'lost') {
+            displayLostReport(data, targetId, perPage, currentPage);
             return;
         }
 
@@ -749,20 +896,137 @@
         }
     }
 
+    function displayLostReport(data, targetId, perPage = 10, currentPage = 1) {
+        let html = '<div class="bg-white rounded-lg shadow overflow-hidden mt-4"><table class="w-full"><thead class="bg-gray-50 border-b"><tr>';
+        const columns = data?.columns || [];
+        const rows = data?.rows_meta || data?.rows || [];
+
+        if (columns.length) {
+            columns.forEach(col => {
+                html += `<th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">${col}</th>`;
+            });
+            html += '</tr></thead><tbody class="divide-y">';
+
+            const totalItems = rows.length;
+            const start = perPage === 'all' ? 0 : (currentPage - 1) * perPage;
+            const end = perPage === 'all' ? totalItems : start + perPage;
+            const pageRows = rows.slice(start, end);
+
+            if (pageRows && pageRows.length) {
+                pageRows.forEach(row => {
+                    const hasForm = !!row.lost_form_url;
+                    html += '<tr class="hover:bg-gray-50">';
+                    html += `<td class="px-6 py-4 text-sm text-gray-900">${row.equipment_name ?? '-'}</td>`;
+                    html += `<td class="px-6 py-4 text-sm text-gray-900">${row.equipment_code ?? '-'}</td>`;
+                    html += `<td class="px-6 py-4 text-sm text-gray-900">${row.equipment_type ?? '-'}</td>`;
+                    html += `<td class="px-6 py-4 text-sm text-gray-900">${row.borrower ?? '-'}</td>`;
+                    html += `<td class="px-6 py-4 text-sm text-gray-900">${row.officer ?? '-'}</td>`;
+                    html += `<td class="px-6 py-4 text-sm text-gray-900">${row.loss_date_time ?? '-'}</td>`;
+                    html += '<td class="px-6 py-4 text-sm text-gray-900">';
+                    if (hasForm) {
+                        const safeUrl = String(row.lost_form_url).replace(/'/g, "\\'");
+                        const safeName = String(row.lost_form_name || 'form-kehilangan.pdf').replace(/'/g, "\\'");
+                        html += '<div class="flex items-center gap-2">';
+                        html += `<button type="button" class="px-3 py-1.5 rounded-lg bg-yellow-600 text-white text-xs hover:bg-yellow-700" onclick="openLostForm('${safeUrl}')">View</button>`;
+                        html += `<a class="px-3 py-1.5 rounded-lg border border-yellow-600 text-yellow-700 text-xs hover:bg-yellow-50" href="${row.lost_form_url}" download="${safeName}">Download</a>`;
+                        html += '</div>';
+                    } else {
+                        html += '<span class="text-gray-400 text-xs">-</span>';
+                    }
+                    html += '</td>';
+                    html += '</tr>';
+                });
+            } else {
+                html += `<tr><td colspan="${columns.length}" class="px-6 py-4 text-center text-gray-500">{{ session('locale') === 'en' ? 'No data available' : 'Tidak ada data' }}</td></tr>`;
+            }
+
+            html += '</tbody></table>' + renderPagination(targetId, totalItems, perPage, currentPage) + '</div>';
+        } else {
+            html += `<th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'No data' : 'Tidak ada data' }}</th></tr></thead><tbody class="divide-y">`;
+            html += '</tbody></table></div>';
+        }
+
+        const target = document.getElementById(targetId);
+        if (target) {
+            target.innerHTML = html;
+        }
+    }
+
+    function openLostForm(url) {
+        if (!url) return;
+        window.open(url, '_blank');
+    }
+
+    function formatDateTimeShort(dateString, timeString) {
+        if (!dateString || dateString === '-') return '-';
+        const cleanDate = String(dateString).split('T')[0].split(' ')[0];
+        const hasTime = !!(timeString && timeString !== '-');
+        const isoString = hasTime ? `${cleanDate}T${timeString}` : cleanDate;
+        const date = new Date(isoString);
+
+        if (Number.isNaN(date.getTime())) {
+            const timeSuffix = hasTime ? ` - ${timeString}` : '';
+            return `${dateString}${timeSuffix}`;
+        }
+
+        const datePart = new Intl.DateTimeFormat('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'Asia/Jakarta'
+        }).format(date);
+        const timePart = new Intl.DateTimeFormat('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Jakarta'
+        }).format(date);
+
+        return `${datePart} - ${timePart}`;
+    }
+
     function openDamageModal(row) {
         const modal = document.getElementById('damage-modal');
         if (!modal) return;
-        document.getElementById('damage-modal-image').src = row.damage_photo_url || '';
-        document.getElementById('damage-modal-image').classList.toggle('hidden', !row.damage_photo_url);
-        document.getElementById('damage-modal-image-empty').classList.toggle('hidden', !!row.damage_photo_url);
+        const imageUrl = row.damage_photo_url || '';
+        const imageEl = document.getElementById('damage-modal-image');
+        const imageBtn = document.getElementById('damage-modal-image-btn');
+        if (imageEl) imageEl.src = imageUrl;
+        if (imageBtn) imageBtn.dataset.fullsrc = imageUrl;
+        if (imageEl) imageEl.classList.toggle('hidden', !imageUrl);
+        if (imageBtn) imageBtn.classList.toggle('cursor-zoom-in', !!imageUrl);
+        document.getElementById('damage-modal-image-empty').classList.toggle('hidden', !!imageUrl);
         document.getElementById('damage-modal-description').textContent = row.damage_description || '-';
-        document.getElementById('damage-modal-name').textContent = row.equipment_name || '-';
-        document.getElementById('damage-modal-code').textContent = row.equipment_code || '-';
-        document.getElementById('damage-modal-type').textContent = row.equipment_type || '-';
+        document.getElementById('damage-modal-eq-name').textContent = row.equipment_name || '-';
+        document.getElementById('damage-modal-eq-code').textContent = row.equipment_code || '-';
         document.getElementById('damage-modal-borrower').textContent = row.borrower || '-';
         document.getElementById('damage-modal-officer').textContent = row.officer || '-';
+        document.getElementById('damage-modal-borrow-date-time').textContent = formatDateTimeShort(row.borrow_date, row.borrow_time);
+        document.getElementById('damage-modal-damage-date-time').textContent = formatDateTimeShort(row.return_date, row.return_time);
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+    }
+
+    function openDamageImageFull() {
+        const imageBtn = document.getElementById('damage-modal-image-btn');
+        const src = imageBtn?.dataset?.fullsrc || '';
+        if (!src) return;
+        const lightbox = document.getElementById('damage-image-lightbox');
+        const lightboxImage = document.getElementById('damage-lightbox-image');
+        if (!lightbox || !lightboxImage) return;
+        lightboxImage.src = src;
+        lightbox.classList.remove('hidden');
+        lightbox.classList.add('flex');
+    }
+
+    function closeDamageImageLightbox() {
+        const lightbox = document.getElementById('damage-image-lightbox');
+        const lightboxImage = document.getElementById('damage-lightbox-image');
+        if (!lightbox) return;
+        lightbox.classList.add('hidden');
+        lightbox.classList.remove('flex');
+        if (lightboxImage) lightboxImage.src = '';
     }
 
     function closeDamageModal() {
@@ -772,6 +1036,7 @@
         modal.classList.remove('flex');
         const img = document.getElementById('damage-modal-image');
         if (img) img.src = '';
+        closeDamageImageLightbox();
     }
 </script>
 <div id="damage-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
@@ -779,29 +1044,52 @@
         <button type="button" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700" onclick="closeDamageModal()">
             <i class="fas fa-times"></i>
         </button>
-        <div class="p-6">
+        <div class="p-5">
             <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ session('locale') === 'en' ? 'Damage Details' : 'Detail Kerusakan' }}</h3>
-            <div class="w-full h-64 bg-gray-50 border border-gray-200 rounded-lg overflow-hidden flex items-center justify-center mb-4">
-                <img id="damage-modal-image" src="" alt="" class="w-full h-full object-cover hidden">
+            <button id="damage-modal-image-btn" type="button" class="w-full h-40 bg-gray-50 border border-gray-200 rounded-lg overflow-hidden flex items-center justify-center" onclick="openDamageImageFull()">
+                <img id="damage-modal-image" src="" alt="" class="w-full h-full object-contain hidden">
                 <div id="damage-modal-image-empty" class="text-center text-gray-400">
                     <i class="fas fa-image text-3xl mb-2"></i>
                     <p class="text-xs">{{ session('locale') === 'en' ? 'No image available' : 'Tidak ada foto' }}</p>
                 </div>
+            </button>
+            <div class="text-center text-xs text-gray-700 mt-2">
+                <p id="damage-modal-eq-name" class="font-semibold">-</p>
+                <p id="damage-modal-eq-code" class="text-gray-500">-</p>
             </div>
-            <div class="mb-4">
+            <div class="mt-4">
                 <label class="text-sm font-medium text-gray-500 uppercase">{{ session('locale') === 'en' ? 'Description' : 'Deskripsi' }}</label>
                 <p id="damage-modal-description" class="text-gray-900 mt-2">-</p>
             </div>
             <div class="border-t pt-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                    <div class="flex justify-between"><span class="text-gray-600">{{ session('locale') === 'en' ? 'Equipment Name' : 'Nama Alat' }}:</span><span id="damage-modal-name" class="font-semibold text-gray-900">-</span></div>
-                    <div class="flex justify-between"><span class="text-gray-600">{{ session('locale') === 'en' ? 'Equipment Code' : 'Kode Alat' }}:</span><span id="damage-modal-code" class="font-semibold text-gray-900">-</span></div>
-                    <div class="flex justify-between"><span class="text-gray-600">{{ session('locale') === 'en' ? 'Equipment Type' : 'Tipe Alat' }}:</span><span id="damage-modal-type" class="font-semibold text-gray-900">-</span></div>
-                    <div class="flex justify-between"><span class="text-gray-600">{{ session('locale') === 'en' ? 'Borrower' : 'Peminjam' }}:</span><span id="damage-modal-borrower" class="font-semibold text-gray-900">-</span></div>
-                    <div class="flex justify-between"><span class="text-gray-600">{{ session('locale') === 'en' ? 'Officer' : 'Petugas' }}:</span><span id="damage-modal-officer" class="font-semibold text-gray-900">-</span></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 whitespace-nowrap">{{ session('locale') === 'en' ? 'Borrower' : 'Peminjam' }}:</span>
+                        <span id="damage-modal-borrower" class="font-semibold text-gray-900 whitespace-nowrap">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 whitespace-nowrap">{{ session('locale') === 'en' ? 'Borrow Date Time' : 'Tanggal & Waktu Pinjam' }}:</span>
+                        <span id="damage-modal-borrow-date-time" class="font-semibold text-gray-900 whitespace-nowrap">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 whitespace-nowrap">{{ session('locale') === 'en' ? 'Damage Date Time' : 'Tanggal & Waktu Kerusakan' }}:</span>
+                        <span id="damage-modal-damage-date-time" class="font-semibold text-gray-900 whitespace-nowrap">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 whitespace-nowrap">{{ session('locale') === 'en' ? 'Officer' : 'Petugas' }}:</span>
+                        <span id="damage-modal-officer" class="font-semibold text-gray-900 whitespace-nowrap">-</span>
+                    </div>
                 </div>
             </div>
         </div>
+    </div>
+</div>
+<div id="damage-image-lightbox" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-[60]">
+    <button type="button" class="absolute top-4 right-4 text-white/80 hover:text-white" onclick="closeDamageImageLightbox()">
+        <i class="fas fa-times text-xl"></i>
+    </button>
+    <div class="max-w-5xl w-full px-4">
+        <img id="damage-lightbox-image" src="" alt="" class="w-full max-h-[85vh] object-contain rounded-lg shadow-2xl">
     </div>
 </div>
 @endsection

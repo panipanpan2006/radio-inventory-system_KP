@@ -10,6 +10,7 @@ use App\Models\ReturnDetail;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 
 class DashboardService{
@@ -29,12 +30,33 @@ class DashboardService{
             $officerTodayStatus = $this->getOfficerTodayEquipmentStatus($user->id);
         }
         $lastAccessAt = null;
-        $latestActivity = User::whereNotNull('last_activity')->max('last_activity');
-        if (!empty($latestActivity)) {
-            $lastAccessAt = Carbon::createFromTimestamp((int) $latestActivity)->toIso8601String();
-        } else {
+        $lastAdminAccessAt = null;
+        $hasLastActivity = Schema::hasColumn('users', 'last_activity');
+
+        if ($hasLastActivity) {
+            $latestActivity = User::whereNotNull('last_activity')->max('last_activity');
+            $lastAccessAt = !empty($latestActivity)
+                ? Carbon::createFromTimestamp((int) $latestActivity)->toIso8601String()
+                : null;
+
+            $latestAdminActivity = User::whereHas('role', fn($q) => $q->where('name', 'Admin'))
+                ->whereNotNull('last_activity')
+                ->max('last_activity');
+            $lastAdminAccessAt = !empty($latestAdminActivity)
+                ? Carbon::createFromTimestamp((int) $latestAdminActivity)->toIso8601String()
+                : null;
+        }
+
+        if (!$lastAccessAt) {
             $latestUpdated = User::latest('updated_at')->value('updated_at');
             $lastAccessAt = $latestUpdated ? $latestUpdated->toIso8601String() : null;
+        }
+
+        if (!$lastAdminAccessAt) {
+            $latestAdminUpdated = User::whereHas('role', fn($q) => $q->where('name', 'Admin'))
+                ->latest('updated_at')
+                ->value('updated_at');
+            $lastAdminAccessAt = $latestAdminUpdated ? $latestAdminUpdated->toIso8601String() : null;
         }
 
         return [
@@ -46,10 +68,12 @@ class DashboardService{
             'last_access_at' => $lastAccessAt,
             'reports_count' => BorrowingTransaction::count() + ReturnTransaction::count(),
             'recent_borrowings' => $this->getRecentBorrowings(),
+            'today_borrowings' => $this->getTodayBorrowings(),
             'summary' => $summary,
             'recent_returns' => $this->getRecentReturns(),
             'equipment_status' => $this->getEquipmentStatus(),
             'damaged_equipment' => $summary['damaged_equipment'] ?? 0,
+            'last_admin_access_at' => $lastAdminAccessAt,
             'worker_summary' => $workerSummary,
             'worker_today_borrowings' => $workerTodayBorrowings,
             'officer_summary' => $officerSummary,
@@ -97,6 +121,31 @@ class DashboardService{
                     'officer_name' => $transaction->officer->name,
                     'status' => $transaction->status,
                     'created_at' => $transaction->borrow_date
+                ];
+            })
+            ->toArray();
+    }
+
+    private function getTodayBorrowings($limit = 10): array
+    {
+        $today = Carbon::today();
+        return BorrowingTransaction::with(['borrower', 'details.equipment'])
+            ->whereDate('borrow_date', $today)
+            ->latest('borrow_date')
+            ->limit($limit)
+            ->get()
+            ->map(function ($transaction) {
+                $codes = $transaction->details->map(fn($d) => $d->equipment?->code)->filter()->values();
+                $visibleCodes = $codes->take(4)->implode(', ');
+                if ($codes->count() > 4) {
+                    $visibleCodes .= ' +';
+                }
+
+                return [
+                    'equipment_codes' => $visibleCodes ?: '-',
+                    'borrower_name' => $transaction->borrower?->name ?? '-',
+                    'borrow_date' => $transaction->borrow_date?->toIso8601String(),
+                    'borrow_time' => $transaction->borrow_time
                 ];
             })
             ->toArray();

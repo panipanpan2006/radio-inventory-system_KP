@@ -106,6 +106,7 @@
                     <p class="text-gray-900 mt-2">{{ $equipment->condition_notes }}</p>
                 </div>
                 @endif
+
             </div>
         </div>
 

@@ -13,11 +13,16 @@
 
     <div class="bg-white rounded-lg shadow p-6">
         <div id="notification-list" class="space-y-4"></div>
+        <div id="notification-pagination" class="mt-6 flex justify-center gap-2"></div>
     </div>
 </div>
 
 <script>
     const notificationList = document.getElementById('notification-list');
+    const paginationContainer = document.getElementById('notification-pagination');
+    const perPage = 10;
+    let currentPage = 1;
+    let allNotifications = [];
 
     function formatDateTime(value) {
         if (!value) return '-';
@@ -60,11 +65,50 @@
         `).join('');
     }
 
+    function renderPagination() {
+        const totalPages = Math.max(1, Math.ceil(allNotifications.length / perPage));
+        if (totalPages <= 1) {
+            paginationContainer.innerHTML = '';
+            return;
+        }
+
+        let html = '';
+        if (currentPage > 1) {
+            html += `<button type="button" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-blue-50" onclick="goToPage(1)">«</button>`;
+            html += `<button type="button" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-blue-50" onclick="goToPage(${currentPage - 1})">‹</button>`;
+        }
+
+        const start = Math.max(1, currentPage - 2);
+        const end = Math.min(totalPages, currentPage + 2);
+        for (let i = start; i <= end; i++) {
+            html += `<button type="button" class="px-3 py-2 rounded-lg ${i === currentPage ? 'bg-blue-600 text-white' : 'border border-gray-300 hover:bg-blue-50'}" onclick="goToPage(${i})">${i}</button>`;
+        }
+
+        if (currentPage < totalPages) {
+            html += `<button type="button" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-blue-50" onclick="goToPage(${currentPage + 1})">›</button>`;
+            html += `<button type="button" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-blue-50" onclick="goToPage(${totalPages})">»</button>`;
+        }
+
+        paginationContainer.innerHTML = html;
+    }
+
+    function renderPage(page = 1) {
+        currentPage = page;
+        const start = (page - 1) * perPage;
+        const pageItems = allNotifications.slice(start, start + perPage);
+        renderNotifications(pageItems);
+        renderPagination();
+    }
+
+    function goToPage(page) {
+        renderPage(page);
+    }
+
     function loadNotifications() {
         axios.get('/web-api/notifications')
             .then(response => {
-                const items = response.data.data || [];
-                renderNotifications(items);
+                allNotifications = response.data.data || [];
+                renderPage(1);
             })
             .catch(error => {
                 console.error('Failed to load notifications:', error);

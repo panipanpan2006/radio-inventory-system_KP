@@ -32,6 +32,13 @@ class ReportController extends Controller{
             ], 403);
         }
 
+        if ($reportType === 'lost' && !in_array(Auth::user()?->role?->name, ['Admin', 'Manager'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses untuk laporan kehilangan'
+            ], 403);
+        }
+
         if ($reportType === 'inventory') {
             $filters = $request->only(['search', 'type_id', 'status_id']);
             $result = $this->reportService->getInventoryReportWithFilters($filters);
@@ -65,6 +72,13 @@ class ReportController extends Controller{
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak memiliki akses untuk laporan audit'
+            ], 403);
+        }
+
+        if ($reportType === 'lost' && !in_array(Auth::user()?->role?->name, ['Admin', 'Manager'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses untuk laporan kehilangan'
             ], 403);
         }
 
@@ -352,6 +366,7 @@ class ReportController extends Controller{
             'return' => $isEn ? 'Return Report' : 'Laporan Pengembalian',
             'inventory' => $isEn ? 'Inventory Report' : 'Laporan Inventaris',
             'damage' => $isEn ? 'Damage Report' : 'Laporan Kerusakan',
+            'lost' => $isEn ? 'Loss Report' : 'Laporan Kehilangan',
             'user_activity' => $isEn ? 'Worker Activity Report' : 'Laporan Aktivitas Pekerja',
             'audit' => $isEn ? 'Audit Log Report' : 'Laporan Log Audit',
             default => $isEn ? 'Report' : 'Laporan',

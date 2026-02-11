@@ -91,6 +91,7 @@
         <table class="w-full">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Foto</th>
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Kode Alat</th>
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Nama Alat</th>
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Tipe Alat</th>
@@ -100,7 +101,7 @@
             </thead>
             <tbody id="equipment-table" class="divide-y divide-gray-200">
                 <tr class="hover:bg-gray-50">
-                    <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                    <td colspan="6" class="px-6 py-8 text-center text-gray-500">
                         <i class="fas fa-spinner fa-spin mr-2"></i>{{ session('locale') === 'en' ? 'Loading equipment...' : 'Memuat data alat...' }}
                     </td>
                 </tr>
@@ -108,12 +109,26 @@
         </table>
     </div>
 
-    <!-- Pagination -->
-    <div id="pagination" class="mt-6 flex justify-center gap-2"></div>
+    <!-- Pagination & Counts -->
+    <div class="mt-6 flex flex-col gap-4">
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+                <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">Jumlah Alat: {{ $equipmentCounts['total'] ?? 0 }}</span>
+                <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">Jumlah HT: {{ $equipmentCounts['handy_talky'] ?? 0 }}</span>
+            </div>
+            <div id="pagination" class="flex justify-center gap-2"></div>
+            <div class="flex flex-wrap items-center gap-2 text-sm md:justify-end">
+                <span class="px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">Jumlah Baterai: {{ $equipmentCounts['baterai'] ?? 0 }}</span>
+                <span class="px-3 py-1 rounded-full bg-purple-50 text-purple-700 font-medium">Jumlah Tablet: {{ $equipmentCounts['tablet'] ?? 0 }}</span>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
     let currentPage = 1;
+    const storageBaseUrl = "{{ asset('storage') }}";
+    let pendingDeleteId = null;
 
     function loadEquipment(page = 1) {
         const search = document.getElementById('search').value;
@@ -139,15 +154,31 @@
         .catch(error => {
             console.error('Failed to load equipment:', error);
             document.getElementById('equipment-table').innerHTML =
-                '<tr><td colspan="5" class="px-6 py-8 text-center text-red-500">Failed to load equipment</td></tr>';
+                '<tr><td colspan="6" class="px-6 py-8 text-center text-red-500">Failed to load equipment</td></tr>';
         });
     }
 
     const csrfToken = '{{ csrf_token() }}';
 
     function renderEquipmentTable(equipment) {
-        const html = equipment.map(eq => `
+        const html = equipment.map(eq => {
+            const imageUrl = eq.image_path ? `${storageBaseUrl}/${eq.image_path}` : '';
+            const rawName = String(eq.name || '');
+            const safeNameAttr = rawName.replace(/"/g, '&quot;');
+            const safeNameJs = rawName.replace(/'/g, "\\'");
+            return `
             <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4">
+                    ${imageUrl ? `
+                        <button type="button" class="w-12 h-12 rounded-md overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center" onclick="openEquipmentImageLightbox('${imageUrl}', '${safeNameJs}')">
+                            <img src="${imageUrl}" alt="${safeNameAttr}" class="w-full h-full object-cover">
+                        </button>
+                    ` : `
+                        <div class="w-12 h-12 rounded-md border border-gray-200 bg-gray-50 flex items-center justify-center text-gray-300">
+                            <i class="fas fa-image"></i>
+                        </div>
+                    `}
+                </td>
                 <td class="px-6 py-4 text-sm font-medium text-gray-900">${eq.code}</td>
                 <td class="px-6 py-4">
                     <a href="{{ url('equipment') }}/${eq.id}" class="text-blue-600 hover:text-blue-900 font-semibold">${eq.name}</a>
@@ -174,10 +205,10 @@
                             </a>
                         @endif
                         @if(auth()->user()->role->name === 'Manager')
-                            <form method="POST" action="{{ url('equipment') }}/${eq.id}" onsubmit="return confirm('{{ session('locale') === 'en' ? 'Delete this equipment?' : 'Hapus alat ini?' }}')">
+                            <form id="delete-equipment-${eq.id}" method="POST" action="{{ url('equipment') }}/${eq.id}">
                                 <input type="hidden" name="_token" value="${csrfToken}">
                                 <input type="hidden" name="_method" value="DELETE">
-                                <button type="submit" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-red-50 text-red-700 hover:bg-red-100 text-sm font-medium transition">
+                                <button type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-red-50 text-red-700 hover:bg-red-100 text-sm font-medium transition" onclick="openDeleteEquipmentModal(${eq.id}, '${safeNameJs}')">
                                     <i class="fas fa-trash"></i>{{ session('locale') === 'en' ? 'Delete' : 'Hapus' }}
                                 </button>
                             </form>
@@ -185,10 +216,62 @@
                     </div>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
 
             document.getElementById('equipment-table').innerHTML = html ||
             '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">{{ session('locale') === 'en' ? 'No equipment found' : 'Data alat tidak ditemukan' }}</td></tr>';
+    }
+
+    function openEquipmentImageLightbox(url, name) {
+        const lightbox = document.getElementById('equipment-image-lightbox');
+        const image = document.getElementById('equipment-lightbox-image');
+        const title = document.getElementById('equipment-lightbox-title');
+        if (!lightbox || !image) return;
+        image.src = url || '';
+        if (title) title.textContent = name || '';
+        lightbox.classList.remove('hidden');
+        lightbox.classList.add('flex');
+    }
+
+    function closeEquipmentImageLightbox() {
+        const lightbox = document.getElementById('equipment-image-lightbox');
+        const image = document.getElementById('equipment-lightbox-image');
+        if (!lightbox) return;
+        lightbox.classList.add('hidden');
+        lightbox.classList.remove('flex');
+        if (image) image.src = '';
+    }
+
+    function openDeleteEquipmentModal(id, name) {
+        pendingDeleteId = id;
+        const modal = document.getElementById('delete-equipment-modal');
+        const nameEl = document.getElementById('delete-equipment-name');
+        if (nameEl) nameEl.textContent = name || '-';
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closeDeleteEquipmentModal() {
+        pendingDeleteId = null;
+        const modal = document.getElementById('delete-equipment-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    function confirmDeleteEquipment() {
+        if (!pendingDeleteId) return;
+        const form = document.getElementById(`delete-equipment-${pendingDeleteId}`);
+        if (form) form.submit();
+    }
+
+    function handleEquipmentLightboxClick(event) {
+        if (event.target && event.target.id === 'equipment-image-lightbox') {
+            closeEquipmentImageLightbox();
+        }
     }
 
     function renderPagination(data) {
@@ -229,6 +312,40 @@
     });
     document.getElementById('per-page').addEventListener('change', () => loadEquipment(1));
 
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeEquipmentImageLightbox();
+        }
+    });
+
     document.addEventListener('DOMContentLoaded', loadEquipment);
 </script>
+
+<div id="equipment-image-lightbox" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50" onclick="handleEquipmentLightboxClick(event)">
+    <button type="button" class="absolute top-4 right-4 text-white/80 hover:text-white" onclick="closeEquipmentImageLightbox()">
+        <i class="fas fa-times text-xl"></i>
+    </button>
+    <div class="max-w-5xl w-full px-4">
+        <p id="equipment-lightbox-title" class="text-white text-sm mb-3"></p>
+        <img id="equipment-lightbox-image" src="" alt="" class="w-full max-h-[85vh] object-contain rounded-lg shadow-2xl">
+    </div>
+</div>
+
+<div id="delete-equipment-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-2">{{ session('locale') === 'en' ? 'Delete Equipment' : 'Hapus Alat' }}</h3>
+        <p class="text-sm text-gray-600">
+            {{ session('locale') === 'en' ? 'Are you sure you want to delete this equipment?' : 'Apakah Anda yakin ingin menghapus alat ini?' }}
+        </p>
+        <p class="text-sm text-gray-900 font-semibold mt-2" id="delete-equipment-name">-</p>
+        <div class="mt-6 flex justify-end gap-3">
+            <button type="button" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50" onclick="closeDeleteEquipmentModal()">
+                {{ session('locale') === 'en' ? 'Cancel' : 'Batal' }}
+            </button>
+            <button type="button" class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700" onclick="confirmDeleteEquipment()">
+                {{ session('locale') === 'en' ? 'Delete' : 'Hapus' }}
+            </button>
+        </div>
+    </div>
+</div>
 @endsection

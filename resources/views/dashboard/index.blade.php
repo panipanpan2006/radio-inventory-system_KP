@@ -3,6 +3,12 @@
 @section('title', session('locale') === 'en' ? 'Dashboard - Radio Inventory' : 'Dasbor - Radio Inventory')
 
 @section('content')
+@php
+    $dashboardData = $dashboardData ?? [];
+    $summary = $dashboardData['summary'] ?? [];
+    $workerSummary = $dashboardData['worker_summary'] ?? [];
+    $officerSummary = $dashboardData['officer_summary'] ?? [];
+@endphp
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Header -->
     <div class="mb-8">
@@ -19,7 +25,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">Dipinjam Sekarang</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-current-borrowed">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-current-borrowed">{{ $workerSummary['current_borrowed_count'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-box-open text-blue-600 text-xl"></i>
@@ -30,7 +36,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">Total Peminjaman (Bulan ini)</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-monthly-borrowings">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-monthly-borrowings">{{ $workerSummary['monthly_borrowings'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-calendar-check text-green-600 text-xl"></i>
@@ -41,7 +47,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">Kerusakan</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-damage-count">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-damage-count">{{ $workerSummary['damage_count'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-triangle-exclamation text-red-600 text-xl"></i>
@@ -55,7 +61,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">Peminjaman Hari Ini</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowings-today">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowings-today">{{ $officerSummary['borrowings_today'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-arrow-right-arrow-left text-blue-600 text-xl"></i>
@@ -66,7 +72,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">Pengembalian Hari Ini</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-returns-today">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-returns-today">{{ $officerSummary['returns_today'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-undo text-green-600 text-xl"></i>
@@ -77,7 +83,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">Alat Rusak</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-damaged">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-damaged">{{ $officerSummary['damaged_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-triangle-exclamation text-red-600 text-xl"></i>
@@ -88,7 +94,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">Alat Maintenance</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-maintenance">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-maintenance">{{ $officerSummary['maintenance_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-screwdriver-wrench text-yellow-600 text-xl"></i>
@@ -103,7 +109,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Total Equipment' : 'Total Alat' }}</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="total-equipment">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="total-equipment">{{ $summary['total_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-microphone text-blue-600 text-xl"></i>
@@ -116,7 +122,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Available' : 'Tersedia' }}</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="available-equipment">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="available-equipment">{{ $summary['available_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-check-circle text-green-600 text-xl"></i>
@@ -129,7 +135,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowed' : 'Dipinjam' }}</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="borrowed-equipment">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="borrowed-equipment">{{ $summary['borrowed_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-arrow-right-arrow-left text-yellow-600 text-xl"></i>
@@ -142,7 +148,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Maintenance' : 'Perawatan' }}</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="maintenance-equipment">-</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="maintenance-equipment">{{ $summary['maintenance_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-tools text-red-600 text-xl"></i>
@@ -177,25 +183,25 @@
                     const currentEl = document.getElementById('worker-current-borrowed');
                     const monthlyEl = document.getElementById('worker-monthly-borrowings');
                     const damageEl = document.getElementById('worker-damage-count');
-                    if (currentEl) currentEl.textContent = worker.current_borrowed_count || 0;
-                    if (monthlyEl) monthlyEl.textContent = worker.monthly_borrowings || 0;
-                    if (damageEl) damageEl.textContent = worker.damage_count || 0;
+                    if (currentEl) currentEl.textContent = worker.current_borrowed_count ?? 0;
+                    if (monthlyEl) monthlyEl.textContent = worker.monthly_borrowings ?? 0;
+                    if (damageEl) damageEl.textContent = worker.damage_count ?? 0;
                 } else if (isOfficer) {
                     const officer = data.officer_summary || {};
                     const borrowingsEl = document.getElementById('officer-borrowings-today');
                     const returnsEl = document.getElementById('officer-returns-today');
                     const damagedEl = document.getElementById('officer-damaged');
                     const maintenanceEl = document.getElementById('officer-maintenance');
-                    if (borrowingsEl) borrowingsEl.textContent = officer.borrowings_today || 0;
-                    if (returnsEl) returnsEl.textContent = officer.returns_today || 0;
-                    if (damagedEl) damagedEl.textContent = officer.damaged_equipment || 0;
-                    if (maintenanceEl) maintenanceEl.textContent = officer.maintenance_equipment || 0;
+                    if (borrowingsEl) borrowingsEl.textContent = officer.borrowings_today ?? 0;
+                    if (returnsEl) returnsEl.textContent = officer.returns_today ?? 0;
+                    if (damagedEl) damagedEl.textContent = officer.damaged_equipment ?? 0;
+                    if (maintenanceEl) maintenanceEl.textContent = officer.maintenance_equipment ?? 0;
                 } else {
                     const summary = data.summary || {};
-                    document.getElementById('total-equipment').textContent = summary.total_equipment || 0;
-                    document.getElementById('available-equipment').textContent = summary.available_equipment || 0;
-                    document.getElementById('borrowed-equipment').textContent = summary.borrowed_equipment || 0;
-                    document.getElementById('maintenance-equipment').textContent = summary.maintenance_equipment || 0;
+                    document.getElementById('total-equipment').textContent = summary.total_equipment ?? 0;
+                    document.getElementById('available-equipment').textContent = summary.available_equipment ?? 0;
+                    document.getElementById('borrowed-equipment').textContent = summary.borrowed_equipment ?? 0;
+                    document.getElementById('maintenance-equipment').textContent = summary.maintenance_equipment ?? 0;
                 }
             })
             .catch(error => {

@@ -6,16 +6,16 @@
     <title>{{ $title }} - Radio Inventory</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; color: #333; line-height: 1.6; }
-        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+        body { font-family: Arial, sans-serif; color: #333; line-height: 1.4; font-size: 12px; }
+        .container { max-width: 900px; margin: 0 auto; padding: 32px 16px; }
         @page { size: A4; margin: 20mm; }
         .header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #1e40af; padding-bottom: 20px; }
-        .header h1 { color: #1e40af; font-size: 24px; margin-bottom: 5px; }
-        .header p { color: #666; font-size: 14px; }
-        .report-info { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 12px; color: #666; gap: 12px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th { background-color: #f3f4f6; padding: 12px; text-align: left; font-weight: bold; border-bottom: 2px solid #e5e7eb; }
-        td { padding: 12px; border-bottom: 1px solid #e5e7eb; }
+        .header h1 { color: #1e40af; font-size: 20px; margin-bottom: 5px; }
+        .header p { color: #666; font-size: 12px; }
+        .report-info { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 11px; color: #666; gap: 12px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 11px; }
+        th { background-color: #f3f4f6; padding: 6px 8px; text-align: left; font-weight: bold; border-bottom: 2px solid #e5e7eb; }
+        td { padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
         tr:nth-child(even) { background-color: #f9fafb; }
         @media print { body { margin: 0; padding: 0; } .no-print { display: none; } }
     </style>

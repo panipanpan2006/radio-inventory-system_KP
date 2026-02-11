@@ -16,6 +16,7 @@ use App\Mail\ActivationApprovedMail;
 use App\Mail\RegistrationRejectedMail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Schema;
 
 class UserController extends Controller{
     protected $userService;
@@ -45,6 +46,7 @@ class UserController extends Controller{
         $activeTransactions = $transactions->map(function ($tx) use (&$activeWorkers, &$activeOfficers) {
             $borrower = $tx->borrower;
             $officer = $tx->officer;
+            $hasLastActivity = Schema::hasColumn('users', 'last_activity');
 
             if ($borrower) {
                 $activeWorkers[$borrower->id] = [
@@ -52,7 +54,7 @@ class UserController extends Controller{
                     'name' => $borrower->name,
                     'role' => $borrower->role?->name,
                     'phone' => $borrower->phone,
-                    'last_activity' => !empty($borrower->last_activity)
+                    'last_activity' => ($hasLastActivity && !empty($borrower->last_activity))
                         ? Carbon::createFromTimestamp((int) $borrower->last_activity)->toIso8601String()
                         : null
                 ];
@@ -64,7 +66,7 @@ class UserController extends Controller{
                     'name' => $officer->name,
                     'role' => $officer->role?->name,
                     'phone' => $officer->phone,
-                    'last_activity' => !empty($officer->last_activity)
+                    'last_activity' => ($hasLastActivity && !empty($officer->last_activity))
                         ? Carbon::createFromTimestamp((int) $officer->last_activity)->toIso8601String()
                         : null
                 ];

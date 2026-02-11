@@ -7,19 +7,19 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         @page { size: A4; margin: 20mm; }
-        body { font-family: Arial, sans-serif; color: #333; line-height: 1.6; }
-        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+        body { font-family: Arial, sans-serif; color: #333; line-height: 1.4; font-size: 12px; }
+        .container { max-width: 900px; margin: 0 auto; padding: 32px 16px; }
         .header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #1e40af; padding-bottom: 20px; }
-        .header h1 { color: #1e40af; font-size: 24px; margin-bottom: 5px; }
-        .header p { color: #666; font-size: 14px; }
-        .report-info { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 12px; color: #666; }
+        .header h1 { color: #1e40af; font-size: 20px; margin-bottom: 5px; }
+        .header p { color: #666; font-size: 12px; }
+        .report-info { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 11px; color: #666; }
         .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 30px; }
         .stat-card { background-color: #f0f9ff; border-left: 4px solid #1e40af; padding: 15px; }
         .stat-card h4 { color: #1e40af; margin-bottom: 5px; }
         .stat-card .value { font-size: 24px; font-weight: bold; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th { background-color: #f3f4f6; padding: 12px; text-align: left; font-weight: bold; border-bottom: 2px solid #e5e7eb; }
-        td { padding: 12px; border-bottom: 1px solid #e5e7eb; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 11px; }
+        th { background-color: #f3f4f6; padding: 6px 8px; text-align: left; font-weight: bold; border-bottom: 2px solid #e5e7eb; }
+        td { padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
         tr:nth-child(even) { background-color: #f9fafb; }
         .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
         .status-available { background-color: #dcfce7; color: #15803d; }

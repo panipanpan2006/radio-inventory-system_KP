@@ -29,6 +29,7 @@ class DashboardController extends Controller{
 
     public function showIndex()
     {
-        return view('dashboard.index');
+        $data = $this->dashboardService->getDashboardData();
+        return view('dashboard.index', ['dashboardData' => $data]);
     }
 }

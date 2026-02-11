@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use App\Mail\PasswordResetCodeMail;
@@ -197,7 +198,9 @@ class AuthController extends Controller{
 
         $user = $result['data']['user'];
         Auth::login($user);
-        $user->update(['last_activity' => time()]);
+        if (Schema::hasColumn('users', 'last_activity')) {
+            $user->update(['last_activity' => time()]);
+        }
 
         return redirect()->route('dashboard')->with('success', 'Login berhasil!');
     }

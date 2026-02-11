@@ -126,7 +126,13 @@ class EquipmentController extends Controller{
     {
         $equipmentTypes = \App\Models\EquipmentType::whereIn('name', ['Handy Talky', 'Baterai', 'Tablet'])->get();
         $equipmentStatuses = \App\Models\EquipmentStatus::all();
-        return view('equipment.index', compact('equipmentTypes', 'equipmentStatuses'));
+        $equipmentCounts = [
+            'total' => \App\Models\Equipment::count(),
+            'handy_talky' => \App\Models\Equipment::whereHas('type', fn($q) => $q->where('name', 'Handy Talky'))->count(),
+            'baterai' => \App\Models\Equipment::whereHas('type', fn($q) => $q->where('name', 'Baterai'))->count(),
+            'tablet' => \App\Models\Equipment::whereHas('type', fn($q) => $q->where('name', 'Tablet'))->count(),
+        ];
+        return view('equipment.index', compact('equipmentTypes', 'equipmentStatuses', 'equipmentCounts'));
     }
 
     public function showCreate()
@@ -147,7 +153,8 @@ class EquipmentController extends Controller{
     public function showDetail($id)
     {
         $equipment = \App\Models\Equipment::with('type', 'status', 'imageUploader', 'imageDeleter')->findOrFail($id);
-        return view('equipment.show', compact('equipment'));
+        $equipmentCount = \App\Models\Equipment::count();
+        return view('equipment.show', compact('equipment', 'equipmentCount'));
     }
 
     public function storeWeb(EquipmentRequest $request)
@@ -222,16 +229,32 @@ class EquipmentController extends Controller{
             ], 404);
         }
 
-        $history = $equipment->borrowingDetails->map(function($detail) {
+        $formatTime = function ($time, $fallbackDate = null) {
+            if ($time) {
+                return substr((string) $time, 0, 5);
+            }
+            if ($fallbackDate) {
+                return optional($fallbackDate)->format('H:i');
+            }
+            return null;
+        };
+
+        $history = $equipment->borrowingDetails->map(function($detail) use ($formatTime) {
             $returnTransaction = $detail->transaction->returnTransaction;
             $returnDetail = $returnTransaction?->details
                 ?->firstWhere('equipment_id', $detail->equipment_id);
+            $borrowDate = optional($detail->transaction->borrow_date)->format('d M Y');
+            $borrowTime = $formatTime($detail->transaction->borrow_time, $detail->transaction->borrow_date);
+            $borrowedAt = $borrowDate ? trim($borrowDate . ' ' . ($borrowTime ?: '')) : '-';
+            $returnDate = optional($returnTransaction?->return_date)->format('d M Y');
+            $returnTime = $formatTime($returnTransaction?->return_time, $returnTransaction?->return_date);
+            $returnedAt = $returnDate ? trim($returnDate . ' ' . ($returnTime ?: '')) : '-';
 
             return [
                 'borrower_name' => $detail->transaction->borrower->name,
                 'officer_name' => $detail->transaction->officer->name,
-                'borrowed_date' => $detail->transaction->borrow_date,
-                'returned_date' => $returnTransaction?->return_date,
+                'borrowed_date' => $borrowedAt,
+                'returned_date' => $returnedAt,
                 'status' => $detail->transaction->status,
                 'returned_condition' => $returnDetail?->returned_condition,
                 'notes' => $detail->notes,

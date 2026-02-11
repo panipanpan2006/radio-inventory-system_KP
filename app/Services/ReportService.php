@@ -24,6 +24,8 @@ class ReportService{
                     return ['success' => true, 'data' => $this->buildInventoryReport([], $isEn)];
                 case 'damage':
                     return ['success' => true, 'data' => $this->buildDamageReport($startDate, $endDate, $isEn)];
+                case 'lost':
+                    return ['success' => true, 'data' => $this->buildLostReport($startDate, $endDate, $isEn)];
                 case 'audit':
                     return ['success' => true, 'data' => $this->buildAuditReport($startDate, $endDate, $isEn)];
                 case 'user_activity':
@@ -146,9 +148,9 @@ class ReportService{
 
         $rows = $query->latest('borrow_date')->get()->map(function ($tx, $index) {
             $details = $tx->details ?? collect();
-            $equipmentNames = $details->map(fn($d) => $d->equipment?->name)->filter()->implode(', ');
-            $equipmentTypes = $details->map(fn($d) => $d->equipment?->type?->name)->filter()->implode(', ');
             $equipmentCodes = $details->map(fn($d) => $d->equipment?->code)->filter()->implode(', ');
+            $borrowTime = $tx->borrow_time;
+            $borrowTime = $borrowTime ? substr((string) $borrowTime, 0, 8) : (optional($tx->borrow_date)->format('H:i:s') ?? '-');
 
             return [
                 $index + 1,
@@ -156,8 +158,7 @@ class ReportService{
                 $tx->borrower?->name ?? '-',
                 $tx->officer?->name ?? '-',
                 optional($tx->borrow_date)->toDateString() ?? '-',
-                $equipmentNames ?: '-',
-                $equipmentTypes ?: '-',
+                $borrowTime,
                 $equipmentCodes ?: '-'
             ];
         })->toArray();
@@ -169,8 +170,7 @@ class ReportService{
                 $isEn ? 'Borrower' : 'Peminjam',
                 $isEn ? 'Officer' : 'Petugas',
                 $isEn ? 'Borrow Date' : 'Tanggal Pinjam',
-                $isEn ? 'Equipment Name' : 'Nama Alat',
-                $isEn ? 'Equipment Type' : 'Tipe Alat',
+                $isEn ? 'Time' : 'Waktu',
                 $isEn ? 'Equipment Code' : 'Kode Alat'
             ],
             'rows' => $rows
@@ -189,10 +189,10 @@ class ReportService{
 
         $rows = $query->latest('return_date')->get()->map(function ($tx, $index) {
             $details = $tx->details ?? collect();
-            $equipmentNames = $details->map(fn($d) => $d->equipment?->name)->filter()->implode(', ');
-            $equipmentTypes = $details->map(fn($d) => $d->equipment?->type?->name)->filter()->implode(', ');
             $equipmentCodes = $details->map(fn($d) => $d->equipment?->code)->filter()->implode(', ');
             $condition = $details->map(fn($d) => $d->returned_condition)->filter()->implode(', ');
+            $returnTime = $tx->return_time;
+            $returnTime = $returnTime ? substr((string) $returnTime, 0, 8) : (optional($tx->return_date)->format('H:i:s') ?? '-');
 
             return [
                 $index + 1,
@@ -200,9 +200,8 @@ class ReportService{
                 $tx->borrowingTransaction?->borrower?->name ?? '-',
                 $tx->receiverOfficer?->name ?? '-',
                 optional($tx->return_date)->toDateString() ?? '-',
-                $equipmentNames ?: '-',
+                $returnTime,
                 $condition ?: '-',
-                $equipmentTypes ?: '-',
                 $equipmentCodes ?: '-'
             ];
         })->toArray();
@@ -214,9 +213,8 @@ class ReportService{
                 $isEn ? 'Borrower' : 'Peminjam',
                 $isEn ? 'Officer' : 'Petugas',
                 $isEn ? 'Return Date' : 'Tanggal Kembali',
-                $isEn ? 'Equipment Name' : 'Nama Alat',
+                $isEn ? 'Time' : 'Waktu',
                 $isEn ? 'Status' : 'Status Alat',
-                $isEn ? 'Equipment Type' : 'Tipe Alat',
                 $isEn ? 'Equipment Code' : 'Kode Alat'
             ],
             'rows' => $rows
@@ -298,6 +296,7 @@ class ReportService{
 
         $rowsMeta = $query->latest('created_at')->get()->map(function ($detail) {
             $returnTx = $detail->returnTransaction;
+            $borrowTx = $returnTx?->borrowingTransaction;
             $photoPaths = [];
             if (is_string($detail->damage_photo_path)) {
                 $decoded = json_decode($detail->damage_photo_path, true);
@@ -307,6 +306,12 @@ class ReportService{
             }
             $firstPhoto = $photoPaths[0] ?? null;
             $photoUrl = $firstPhoto ? Storage::url($firstPhoto) : null;
+            $borrowDate = optional($borrowTx?->borrow_date)->toDateString() ?? '-';
+            $borrowTime = $borrowTx?->borrow_time;
+            $borrowTime = $borrowTime ? substr((string) $borrowTime, 0, 8) : (optional($borrowTx?->borrow_date)->format('H:i:s') ?? '-');
+            $returnTime = $returnTx?->return_time;
+            $returnTime = $returnTime ? substr((string) $returnTime, 0, 8) : (optional($returnTx?->return_date)->format('H:i:s') ?? '-');
+            $damageDateTime = optional($returnTx?->return_date)->format('d M Y H:i:s') ?? '-';
             return [
                 'equipment_name' => $detail->equipment?->name ?? '-',
                 'equipment_code' => $detail->equipment?->code ?? '-',
@@ -315,7 +320,11 @@ class ReportService{
                 'officer' => $returnTx?->receiverOfficer?->name ?? '-',
                 'damage_description' => $detail->damage_description ?? '-',
                 'damage_photo_url' => $photoUrl,
-                'return_date' => optional($returnTx?->return_date)->toDateString() ?? '-'
+                'return_date' => optional($returnTx?->return_date)->toDateString() ?? '-',
+                'borrow_date' => $borrowDate,
+                'borrow_time' => $borrowTime,
+                'return_time' => $returnTime,
+                'damage_date_time' => $damageDateTime
             ];
         })->toArray();
 
@@ -338,6 +347,78 @@ class ReportService{
                 $isEn ? 'Borrower' : 'Peminjam',
                 $isEn ? 'Officer' : 'Petugas',
                 $isEn ? 'Action' : 'Aksi'
+            ],
+            'rows' => $rows,
+            'rows_meta' => $rowsMeta
+        ];
+    }
+
+    private function buildLostReport($startDate, $endDate, $isEn): array
+    {
+        $query = ReturnDetail::with([
+            'equipment.type',
+            'returnTransaction.borrowingTransaction.borrower',
+            'returnTransaction.receiverOfficer'
+        ])
+            ->where('returned_condition', 'lost')
+            ->whereNotNull('lost_form_path');
+
+        if (!empty($startDate) || !empty($endDate)) {
+            $query->whereHas('returnTransaction', function ($q) use ($startDate, $endDate) {
+                if (!empty($startDate)) {
+                    $q->whereDate('return_date', '>=', $startDate);
+                }
+                if (!empty($endDate)) {
+                    $q->whereDate('return_date', '<=', $endDate);
+                }
+            });
+        }
+
+        $rowsMeta = $query->latest('created_at')->get()->map(function ($detail) {
+            $returnTx = $detail->returnTransaction;
+            $borrowTx = $returnTx?->borrowingTransaction;
+            $returnDate = $returnTx?->return_date;
+            $returnTime = $returnTx?->return_time;
+            $timePart = $returnTime ? substr((string) $returnTime, 0, 8) : ($returnDate ? $returnDate->format('H:i:s') : '-');
+            $lossDateTime = $returnDate
+                ? $returnDate->locale(app()->getLocale())->translatedFormat('d M Y') . ' ' . $timePart
+                : '-';
+            $lostFormPath = $detail->lost_form_path;
+            $lostFormUrl = $lostFormPath ? Storage::url($lostFormPath) : null;
+
+            return [
+                'equipment_name' => $detail->equipment?->name ?? '-',
+                'equipment_code' => $detail->equipment?->code ?? '-',
+                'equipment_type' => $detail->equipment?->type?->name ?? '-',
+                'borrower' => $borrowTx?->borrower?->name ?? '-',
+                'officer' => $returnTx?->receiverOfficer?->name ?? '-',
+                'loss_date_time' => $lossDateTime,
+                'lost_form_url' => $lostFormUrl,
+                'lost_form_name' => $lostFormPath ? basename($lostFormPath) : null
+            ];
+        })->toArray();
+
+        $rows = array_map(function ($row) {
+            return [
+                $row['equipment_name'],
+                $row['equipment_code'],
+                $row['equipment_type'],
+                $row['borrower'],
+                $row['officer'],
+                $row['loss_date_time'],
+                '-'
+            ];
+        }, $rowsMeta);
+
+        return [
+            'columns' => [
+                $isEn ? 'Equipment Name' : 'Nama Alat',
+                $isEn ? 'Equipment Code' : 'Kode Alat',
+                $isEn ? 'Equipment Type' : 'Tipe Alat',
+                $isEn ? 'Borrower' : 'Peminjam',
+                $isEn ? 'Officer' : 'Petugas',
+                $isEn ? 'Loss Date Time' : 'Tanggal & Waktu Kehilangan',
+                $isEn ? 'Form' : 'Formulir'
             ],
             'rows' => $rows,
             'rows_meta' => $rowsMeta
