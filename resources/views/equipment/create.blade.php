@@ -181,8 +181,8 @@
                     <i class="fas fa-image mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Photo' : 'Foto Alat' }}
                 </label>
                 <label class="w-full border border-gray-300 rounded-lg overflow-hidden flex items-center bg-white @error('image') border-red-500 @enderror">
-                    <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">Choose File</span>
-                    <span id="equipment-image-filename" class="px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">No file chosen</span>
+                    <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">{{ session('locale') === 'en' ? 'Choose File' : 'Pilih File' }}</span>
+                    <span id="equipment-image-filename" class="px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">{{ session('locale') === 'en' ? 'No file chosen' : 'Belum ada file dipilih' }}</span>
                     <input
                         type="file"
                         id="image"
@@ -216,10 +216,11 @@
 <script>
     const equipmentImageInput = document.getElementById('image');
     const equipmentImageFilename = document.getElementById('equipment-image-filename');
+    const equipmentDefaultFilename = "{{ session('locale') === 'en' ? 'No file chosen' : 'Belum ada file dipilih' }}";
     if (equipmentImageInput && equipmentImageFilename) {
         equipmentImageInput.addEventListener('change', (event) => {
             const file = event.target.files && event.target.files[0];
-            equipmentImageFilename.textContent = file ? file.name : 'No file chosen';
+            equipmentImageFilename.textContent = file ? file.name : equipmentDefaultFilename;
         });
     }
 </script>

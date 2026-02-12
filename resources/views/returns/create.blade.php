@@ -1,59 +1,59 @@
 @extends('app')
 
-@section('title', 'Proses Pengembalian - Radio Inventory')
+@section('title', session('locale') === 'en' ? 'Return Process - Radio Inventory' : 'Proses Pengembalian - Radio Inventory')
 
 @section('content')
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-undo mr-3 text-green-600"></i>Pengembalian Alat dengan Scan QR
+            <i class="fas fa-undo mr-3 text-green-600"></i>{{ session('locale') === 'en' ? 'Return Equipment via QR Scan' : 'Pengembalian Alat dengan Scan QR' }}
         </h1>
-        <p class="text-gray-600 mt-2">Scan QR Pekerja untuk menampilkan alat yang dipinjam, lalu periksa satu per satu.</p>
+        <p class="text-gray-600 mt-2">{{ session('locale') === 'en' ? 'Scan worker QR to list borrowed equipment, then check each item.' : 'Scan QR Pekerja untuk menampilkan alat yang dipinjam, lalu periksa satu per satu.' }}</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-qrcode mr-2 text-green-600"></i>Scan QR Pekerja
+                    <i class="fas fa-qrcode mr-2 text-green-600"></i>{{ session('locale') === 'en' ? 'Scan Worker QR' : 'Scan QR Pekerja' }}
                 </h2>
                 <div class="flex flex-wrap gap-3 mb-4">
                     <button type="button" id="start-scan" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-                        <i class="fas fa-camera mr-2"></i>Mulai Scan
+                        <i class="fas fa-camera mr-2"></i>{{ session('locale') === 'en' ? 'Start Scan' : 'Mulai Scan' }}
                     </button>
                     <button type="button" id="stop-scan" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
-                        <i class="fas fa-stop mr-2"></i>Stop
+                        <i class="fas fa-stop mr-2"></i>{{ session('locale') === 'en' ? 'Stop' : 'Stop' }}
                     </button>
                 </div>
                 <div id="qr-reader" class="w-full rounded-lg border border-dashed border-gray-300 p-4"></div>
-                <p class="text-xs text-gray-500 mt-2">QR berisi NIK pekerja.</p>
+                <p class="text-xs text-gray-500 mt-2">{{ session('locale') === 'en' ? 'QR contains worker NIK.' : 'QR berisi NIK pekerja.' }}</p>
             </div>
 
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-list mr-2 text-purple-600"></i>Pilih Transaksi Peminjaman
+                    <i class="fas fa-list mr-2 text-purple-600"></i>{{ session('locale') === 'en' ? 'Select Borrowing Transaction' : 'Pilih Transaksi Peminjaman' }}
                 </h2>
                 <select id="borrowing-select" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100" disabled>
-                    <option value="">-- Pilih Transaksi Aktif --</option>
+                    <option value="">{{ session('locale') === 'en' ? '-- Select Active Transaction --' : '-- Pilih Transaksi Aktif --' }}</option>
                 </select>
 
                 <div id="borrowing-details" class="hidden mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
                     <div class="flex justify-between">
-                        <span class="text-gray-600">Kode Transaksi:</span>
+                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Transaction Code:' : 'Kode Transaksi:' }}</span>
                         <span id="borrowing-code" class="font-semibold"></span>
                     </div>
                     <div class="flex justify-between mt-2">
-                        <span class="text-gray-600">Tanggal Pinjam:</span>
+                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Borrow Date:' : 'Tanggal Pinjam:' }}</span>
                         <span id="borrowing-date" class="font-semibold"></span>
                     </div>
                     <div class="flex justify-between mt-2">
-                        <span class="text-gray-600">Petugas:</span>
+                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Officer:' : 'Petugas:' }}</span>
                         <span id="borrowing-officer" class="font-semibold"></span>
                     </div>
                 </div>
 
                 <button type="button" id="next-step" class="mt-6 w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 disabled:opacity-60" disabled>
-                    <i class="fas fa-arrow-right mr-2"></i>Next
+                    <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'Next' : 'Lanjut' }}
                 </button>
             </div>
         </div>
@@ -61,15 +61,15 @@
         <div class="space-y-6">
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-user-check mr-2 text-blue-600"></i>Pengembalian Saat Ini
+                    <i class="fas fa-user-check mr-2 text-blue-600"></i>{{ session('locale') === 'en' ? 'Current Return' : 'Pengembalian Saat Ini' }}
                 </h2>
                 <div id="worker-info" class="hidden space-y-2 text-sm text-gray-700">
-                    <div><span class="text-gray-500">Nama:</span> <span id="worker-name" class="font-semibold">-</span></div>
+                    <div><span class="text-gray-500">{{ session('locale') === 'en' ? 'Name:' : 'Nama:' }}</span> <span id="worker-name" class="font-semibold">-</span></div>
                     <div><span class="text-gray-500">NIK:</span> <span id="worker-nik" class="font-semibold">-</span></div>
-                    <div><span class="text-gray-500">Email:</span> <span id="worker-email" class="font-semibold">-</span></div>
-                    <div><span class="text-gray-500">Telepon:</span> <span id="worker-phone" class="font-semibold">-</span></div>
+                    <div><span class="text-gray-500">{{ session('locale') === 'en' ? 'Email:' : 'Email:' }}</span> <span id="worker-email" class="font-semibold">-</span></div>
+                    <div><span class="text-gray-500">{{ session('locale') === 'en' ? 'Phone:' : 'Telepon:' }}</span> <span id="worker-phone" class="font-semibold">-</span></div>
                 </div>
-                <div id="worker-empty" class="text-sm text-gray-500">Silakan scan QR pekerja terlebih dahulu.</div>
+                <div id="worker-empty" class="text-sm text-gray-500">{{ session('locale') === 'en' ? 'Please scan worker QR first.' : 'Silakan scan QR pekerja terlebih dahulu.' }}</div>
             </div>
         </div>
     </div>
@@ -77,6 +77,7 @@
 
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script>
+    const isEnglish = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
     const qrReaderId = 'qr-reader';
     let qrScanner;
     let activeBorrowings = [];
@@ -122,7 +123,7 @@
         const nik = parseWorkerQr(decodedText);
         const now = Date.now();
         if (!nik) {
-            alert('Format QR tidak valid.');
+            alert(isEnglish ? 'Invalid QR format.' : 'Format QR tidak valid.');
             return;
         }
         if (nik === lastScanValue && (now - lastScanAt) < 10000) {
@@ -134,7 +135,7 @@
             .then(res => {
                 const user = res.data.data;
                 if (!user.is_active || user.role.name !== 'Pekerja') {
-                    alert('QR bukan milik pekerja aktif.');
+                    alert(isEnglish ? 'QR does not belong to an active worker.' : 'QR bukan milik pekerja aktif.');
                     return;
                 }
                 document.getElementById('worker-name').textContent = user.name;
@@ -148,7 +149,7 @@
             })
             .then(res => {
                 activeBorrowings = res.data.data || [];
-                borrowingSelect.innerHTML = '<option value="">-- Pilih Transaksi Aktif --</option>';
+                borrowingSelect.innerHTML = `<option value="">${isEnglish ? '-- Select Active Transaction --' : '-- Pilih Transaksi Aktif --'}</option>`;
                 activeBorrowings.forEach(tx => {
                     const option = document.createElement('option');
                     option.value = tx.id;
@@ -160,7 +161,7 @@
                 borrowingSelect.classList.toggle('bg-white', !borrowingSelect.disabled);
             })
             .catch(() => {
-                alert('Gagal memuat data pekerja atau transaksi aktif.');
+                alert(isEnglish ? 'Failed to load worker data or active transactions.' : 'Gagal memuat data pekerja atau transaksi aktif.');
             });
     }
 
@@ -183,7 +184,7 @@
     nextStepButton.addEventListener('click', () => {
         const selectedId = borrowingSelect.value;
         if (!selectedId) {
-            alert('Silakan pilih transaksi peminjaman.');
+            alert(isEnglish ? 'Please select a borrowing transaction.' : 'Silakan pilih transaksi peminjaman.');
             return;
         }
         window.location.href = `/returns/create/items?borrowing_id=${encodeURIComponent(selectedId)}`;
@@ -201,14 +202,14 @@
         }
         const date = new Date(isoString);
         if (Number.isNaN(date.getTime())) return dateString;
-        const datePart = new Intl.DateTimeFormat('id-ID', {
+        const datePart = new Intl.DateTimeFormat(isEnglish ? 'en-US' : 'id-ID', {
             weekday: 'long',
             day: '2-digit',
             month: 'long',
             year: 'numeric',
             timeZone: 'Asia/Jakarta'
         }).format(date);
-        const timePart = new Intl.DateTimeFormat('id-ID', {
+        const timePart = new Intl.DateTimeFormat(isEnglish ? 'en-US' : 'id-ID', {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit',

@@ -97,7 +97,7 @@
             <div class="flex flex-col md:flex-row gap-3 w-full lg:w-auto">
                 <input id="users-search" type="text" placeholder="{{ session('locale') === 'en' ? 'Search name, NIK, phone...' : 'Cari nama, NIK, telepon...' }}" class="w-full md:w-64 px-3 py-2 border border-gray-300 rounded-lg text-sm">
                 <select id="users-role" class="w-full md:w-44 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-                    <option value="">{{ session('locale') === 'en' ? 'All Roles' : 'Semua Role' }}</option>
+                    <option value="">{{ session('locale') === 'en' ? 'All Roles' : 'Semua Peran' }}</option>
                     <option value="Petugas">{{ session('locale') === 'en' ? 'Officer' : 'Petugas' }}</option>
                     <option value="Pekerja">{{ session('locale') === 'en' ? 'Worker' : 'Pekerja' }}</option>
                 </select>
@@ -113,11 +113,12 @@
                         <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Role' : 'Role' }}</th>
                         <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Status' : 'Status' }}</th>
                         <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Last Active' : 'Terakhir Aktif' }}</th>
+                        <th class="text-left py-2 px-3 text-gray-600 font-medium">{{ session('locale') === 'en' ? 'Action' : 'Aksi' }}</th>
                     </tr>
                 </thead>
                 <tbody id="users-table-body">
                     <tr class="border-b border-gray-100">
-                        <td colspan="6" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'Loading...' : 'Memuat...' }}</td>
+                        <td colspan="7" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'Loading...' : 'Memuat...' }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -132,6 +133,7 @@
 
 <script>
     const isEnglish = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
+    const userDetailBaseUrl = "{{ url('/workers') }}";
     let activityData = {
         active_transactions: [],
         active_workers: [],
@@ -154,7 +156,7 @@
         if (isNumber && (!timestamp || timestamp <= 0)) return '-';
         const date = isNumber ? new Date(timestamp * 1000) : new Date(value);
         if (isNaN(date.getTime())) return '-';
-        return new Intl.DateTimeFormat('en-US', {
+        return new Intl.DateTimeFormat(isEnglish ? 'en-US' : 'id-ID', {
             month: 'numeric',
             day: 'numeric',
             year: 'numeric',
@@ -203,7 +205,7 @@
         if (!usersList.length) {
             tbody.innerHTML = `
                 <tr class="border-b border-gray-100">
-                    <td colspan="6" class="py-4 px-3 text-center text-gray-500">${isEnglish ? 'No users found' : 'Tidak ada data pengguna'}</td>
+                    <td colspan="7" class="py-4 px-3 text-center text-gray-500">${isEnglish ? 'No users found' : 'Tidak ada data pengguna'}</td>
                 </tr>
             `;
             if (totalEl) totalEl.textContent = '';
@@ -215,6 +217,8 @@
                 ? (isEnglish ? 'Active' : 'Aktif')
                 : (isEnglish ? 'Inactive' : 'Nonaktif');
             const statusClass = user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+            const userId = user.id;
+            const detailUrl = userId ? `${userDetailBaseUrl}/${encodeURIComponent(String(userId))}?back=users.activity` : '#';
             return `
                 <tr class="border-b border-gray-100 hover:bg-gray-50">
                     <td class="py-2 px-3 text-gray-900 font-medium">${user.name || '-'}</td>
@@ -225,6 +229,11 @@
                         <span class="px-2 py-1 text-xs rounded-full ${statusClass}">${statusLabel}</span>
                     </td>
                     <td class="py-2 px-3 text-gray-600">${formatLastActive(user.last_activity)}</td>
+                    <td class="py-2 px-3">
+                        <a href="${detailUrl}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition">
+                            <i class="fas fa-eye"></i>View
+                        </a>
+                    </td>
                 </tr>
             `;
         }).join('');

@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Services\EquipmentService;
+use App\Models\BorrowingDetail;
 use App\Models\Equipment;
 use App\Http\Requests\EquipmentRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 class EquipmentController extends Controller{
     protected $equipmentService;
@@ -154,7 +158,10 @@ class EquipmentController extends Controller{
     {
         $equipment = \App\Models\Equipment::with('type', 'status', 'imageUploader', 'imageDeleter')->findOrFail($id);
         $equipmentCount = \App\Models\Equipment::count();
-        return view('equipment.show', compact('equipment', 'equipmentCount'));
+        $initialPayload = $this->buildBorrowingHistoryPayload($equipment->id, 10, 1);
+        $initialHistory = $initialPayload['history'];
+        $initialPagination = $initialPayload['pagination'];
+        return view('equipment.show', compact('equipment', 'equipmentCount', 'initialHistory', 'initialPagination'));
     }
 
     public function storeWeb(EquipmentRequest $request)
@@ -213,14 +220,9 @@ class EquipmentController extends Controller{
         return redirect()->route('equipment.show', $id)->with('success', 'Equipment berhasil diupdate');
     }
 
-    public function borrowingHistory($id): JsonResponse
+    public function borrowingHistory(Request $request, $id): JsonResponse
     {
-        $equipment = Equipment::with([
-            'borrowingDetails.transaction.borrower',
-            'borrowingDetails.transaction.officer',
-            'borrowingDetails.transaction.returnTransaction.details'
-        ])
-            ->find($id);
+        $equipment = Equipment::find($id);
 
         if (!$equipment) {
             return response()->json([
@@ -229,42 +231,117 @@ class EquipmentController extends Controller{
             ], 404);
         }
 
-        $formatTime = function ($time, $fallbackDate = null) {
-            if ($time) {
-                return substr((string) $time, 0, 5);
-            }
-            if ($fallbackDate) {
-                return optional($fallbackDate)->format('H:i');
-            }
-            return null;
-        };
+        $perPage = (int) $request->query('per_page', 10);
+        $perPage = max(1, min($perPage, 50));
+        $page = max(1, (int) $request->query('page', 1));
+        $cacheKey = sprintf('equipment:%d:history:page:%d:per:%d', $equipment->id, $page, $perPage);
 
-        $history = $equipment->borrowingDetails->map(function($detail) use ($formatTime) {
-            $returnTransaction = $detail->transaction->returnTransaction;
-            $returnDetail = $returnTransaction?->details
-                ?->firstWhere('equipment_id', $detail->equipment_id);
-            $borrowDate = optional($detail->transaction->borrow_date)->format('d M Y');
-            $borrowTime = $formatTime($detail->transaction->borrow_time, $detail->transaction->borrow_date);
-            $borrowedAt = $borrowDate ? trim($borrowDate . ' ' . ($borrowTime ?: '')) : '-';
-            $returnDate = optional($returnTransaction?->return_date)->format('d M Y');
-            $returnTime = $formatTime($returnTransaction?->return_time, $returnTransaction?->return_date);
-            $returnedAt = $returnDate ? trim($returnDate . ' ' . ($returnTime ?: '')) : '-';
-
-            return [
-                'borrower_name' => $detail->transaction->borrower->name,
-                'officer_name' => $detail->transaction->officer->name,
-                'borrowed_date' => $borrowedAt,
-                'returned_date' => $returnedAt,
-                'status' => $detail->transaction->status,
-                'returned_condition' => $returnDetail?->returned_condition,
-                'notes' => $detail->notes,
-                'created_at' => $detail->created_at
-            ];
-        });
+        $payload = Cache::remember(
+            $cacheKey,
+            now()->addSeconds(30),
+            fn () => $this->buildBorrowingHistoryPayload($equipment->id, $perPage, $page)
+        );
 
         return response()->json([
             'success' => true,
-            'data' => $history
+            'data' => $payload['history'],
+            'pagination' => $payload['pagination']
         ]);
+    }
+
+    private function buildBorrowingHistoryPayload(int $equipmentId, int $perPage, int $page): array
+    {
+        $formatTime = function ($time, $fallbackDate = null): ?string {
+            if ($time) {
+                return substr((string) $time, 0, 5);
+            }
+
+            if ($fallbackDate) {
+                try {
+                    return Carbon::parse($fallbackDate)->format('H:i');
+                } catch (\Throwable $e) {
+                    return null;
+                }
+            }
+
+            return null;
+        };
+
+        $details = BorrowingDetail::query()
+            ->where('borrowing_details.equipment_id', $equipmentId)
+            ->join('borrowing_transactions', 'borrowing_transactions.id', '=', 'borrowing_details.transaction_id')
+            ->leftJoin('users as borrowers', 'borrowers.id', '=', 'borrowing_transactions.borrower_id')
+            ->leftJoin('users as officers', 'officers.id', '=', 'borrowing_transactions.officer_id')
+            ->orderByDesc('borrowing_transactions.borrow_date')
+            ->orderByDesc('borrowing_transactions.id')
+            ->select([
+                'borrowing_details.notes',
+                'borrowing_details.created_at',
+                'borrowing_transactions.id as transaction_id',
+                'borrowing_transactions.borrow_date',
+                'borrowing_transactions.borrow_time',
+                'borrowing_transactions.status',
+                'borrowers.name as borrower_name',
+                'officers.name as officer_name',
+            ])
+            ->paginate($perPage, ['*'], 'page', $page);
+
+        $transactionIds = collect($details->items())
+            ->pluck('transaction_id')
+            ->filter()
+            ->values();
+
+        $returnsByTransaction = collect();
+
+        if ($transactionIds->isNotEmpty()) {
+            $returnsByTransaction = DB::table('return_transactions')
+                ->leftJoin('return_details', function ($join) use ($equipmentId) {
+                    $join->on('return_details.return_transaction_id', '=', 'return_transactions.id')
+                        ->where('return_details.equipment_id', '=', $equipmentId);
+                })
+                ->whereIn('return_transactions.borrowing_transaction_id', $transactionIds)
+                ->select([
+                    'return_transactions.borrowing_transaction_id',
+                    'return_transactions.return_date',
+                    'return_transactions.return_time',
+                    'return_details.returned_condition',
+                ])
+                ->get()
+                ->keyBy('borrowing_transaction_id');
+        }
+
+        $history = collect($details->items())->map(function ($row) use ($formatTime, $returnsByTransaction) {
+            $borrowDate = $row->borrow_date ? Carbon::parse($row->borrow_date)->format('d M Y') : null;
+            $borrowTime = $formatTime($row->borrow_time, $row->borrow_date);
+            $borrowedAt = $borrowDate ? trim($borrowDate . ' ' . ($borrowTime ?: '')) : '-';
+
+            $returnInfo = $returnsByTransaction->get($row->transaction_id);
+            $returnDate = $returnInfo?->return_date ? Carbon::parse($returnInfo->return_date)->format('d M Y') : null;
+            $returnTime = $formatTime($returnInfo?->return_time, $returnInfo?->return_date);
+            $returnedAt = $returnDate ? trim($returnDate . ' ' . ($returnTime ?: '')) : '-';
+
+            return [
+                'borrower_name' => $row->borrower_name,
+                'officer_name' => $row->officer_name,
+                'borrowed_date' => $borrowedAt,
+                'returned_date' => $returnedAt,
+                'status' => $row->status,
+                'returned_condition' => $returnInfo?->returned_condition,
+                'notes' => $row->notes,
+                'created_at' => $row->created_at,
+            ];
+        })->values();
+
+        return [
+            'history' => $history,
+            'pagination' => [
+                'current_page' => $details->currentPage(),
+                'last_page' => $details->lastPage(),
+                'per_page' => $details->perPage(),
+                'total' => $details->total(),
+                'from' => $details->firstItem(),
+                'to' => $details->lastItem(),
+            ],
+        ];
     }
 }

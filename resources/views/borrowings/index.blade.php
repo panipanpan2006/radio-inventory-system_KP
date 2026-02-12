@@ -1,6 +1,6 @@
 @extends('app')
 
-@section('title', 'Borrowing List - Radio Inventory')
+@section('title', session('locale') === 'en' ? 'Borrowing List - Radio Inventory' : 'Daftar Peminjaman - Radio Inventory')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -8,13 +8,13 @@
     <div class="flex justify-between items-center mb-8">
         <div>
             <h1 class="text-3xl font-bold text-gray-900">
-                <i class="fas fa-arrow-right-arrow-left mr-3 text-blue-600"></i>Borrowing Transactions
+                <i class="fas fa-arrow-right-arrow-left mr-3 text-blue-600"></i>{{ session('locale') === 'en' ? 'Borrowing Transactions' : 'Transaksi Peminjaman' }}
             </h1>
-            <p class="text-gray-600 mt-2">Manage equipment borrowing records</p>
+            <p class="text-gray-600 mt-2">{{ session('locale') === 'en' ? 'Manage equipment borrowing records' : 'Kelola data peminjaman alat' }}</p>
         </div>
         @if(auth()->user()->role->name === 'Petugas' || auth()->user()->role->name === 'Manager')
             <a href="{{ route('borrowings.create') }}" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-medium flex items-center gap-2">
-                <i class="fas fa-plus"></i>New Borrowing
+                <i class="fas fa-plus"></i>{{ session('locale') === 'en' ? 'New Borrowing' : 'Peminjaman Baru' }}
             </a>
         @endif
     </div>
@@ -24,28 +24,28 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-search mr-2"></i>Search
+                    <i class="fas fa-search mr-2"></i>{{ session('locale') === 'en' ? 'Search' : 'Cari' }}
                 </label>
                 <input
                     type="text"
                     id="search"
-                    placeholder="Equipment or borrower"
+                    placeholder="{{ session('locale') === 'en' ? 'Equipment or borrower' : 'Nama alat atau peminjam' }}"
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-circle mr-2"></i>Status
+                    <i class="fas fa-circle mr-2"></i>{{ session('locale') === 'en' ? 'Status' : 'Status' }}
                 </label>
                 <select id="status-filter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                    <option value="">All Status</option>
-                    <option value="active">Active</option>
-                    <option value="returned">Returned</option>
+                    <option value="">{{ session('locale') === 'en' ? 'All Status' : 'Semua Status' }}</option>
+                    <option value="active">{{ session('locale') === 'en' ? 'Active' : 'Aktif' }}</option>
+                    <option value="returned">{{ session('locale') === 'en' ? 'Returned' : 'Dikembalikan' }}</option>
                 </select>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-calendar mr-2"></i>Date Range
+                    <i class="fas fa-calendar mr-2"></i>{{ session('locale') === 'en' ? 'Date Range' : 'Rentang Tanggal' }}
                 </label>
                 <input
                     type="date"
@@ -55,7 +55,7 @@
             </div>
             <div class="flex items-end">
                 <button id="filter-btn" class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition font-medium">
-                    <i class="fas fa-filter mr-2"></i>Filter
+                    <i class="fas fa-filter mr-2"></i>{{ session('locale') === 'en' ? 'Filter' : 'Saring' }}
                 </button>
             </div>
         </div>
@@ -66,18 +66,18 @@
         <table class="w-full">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Equipment</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Borrower</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Borrowed Date</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Due Date</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
-                    <th class="px-6 py-3 text-right text-sm font-semibold text-gray-900">Actions</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment' : 'Alat' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Borrower' : 'Peminjam' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Borrowed Date' : 'Tanggal Pinjam' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Due Date' : 'Tanggal Jatuh Tempo' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Status' : 'Status' }}</th>
+                    <th class="px-6 py-3 text-right text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Actions' : 'Aksi' }}</th>
                 </tr>
             </thead>
             <tbody id="borrowing-table" class="divide-y divide-gray-200">
                 <tr class="hover:bg-gray-50">
                     <td colspan="6" class="px-6 py-8 text-center text-gray-500">
-                        <i class="fas fa-spinner fa-spin mr-2"></i>Loading borrowing records...
+                        <i class="fas fa-spinner fa-spin mr-2"></i>{{ session('locale') === 'en' ? 'Loading borrowing records...' : 'Memuat data peminjaman...' }}
                     </td>
                 </tr>
             </tbody>
@@ -89,6 +89,7 @@
 </div>
 
 <script>
+    const locale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
     let currentPage = 1;
 
     function loadBorrowings(page = 1) {
@@ -113,7 +114,7 @@
         .catch(error => {
             console.error('Failed to load borrowings:', error);
             document.getElementById('borrowing-table').innerHTML =
-                '<tr><td colspan="6" class="px-6 py-8 text-center text-red-500">Failed to load borrowings</td></tr>';
+                '<tr><td colspan="6" class="px-6 py-8 text-center text-red-500">{{ session('locale') === 'en' ? 'Failed to load borrowings' : 'Gagal memuat peminjaman' }}</td></tr>';
         });
     }
 
@@ -132,22 +133,23 @@
                     </div>
                 </td>
                 <td class="px-6 py-4 text-sm text-gray-600">${b.borrower_name}</td>
-                <td class="px-6 py-4 text-sm text-gray-600">${new Date(b.borrowed_date).toLocaleDateString()}</td>
+                <td class="px-6 py-4 text-sm text-gray-600">${new Date(b.borrowed_date).toLocaleDateString(locale)}</td>
                 <td class="px-6 py-4 text-sm text-gray-600">${b.due_date}</td>
                 <td class="px-6 py-4">
                     <span class="px-3 py-1 text-xs font-semibold rounded-full
                         ${b.status === 'active' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}">
-                        ${b.status}
+                        ${b.status === 'active' ? (locale === 'en-US' ? 'Active' : 'Aktif') : ''}
+                        ${b.status === 'returned' ? (locale === 'en-US' ? 'Returned' : 'Dikembalikan') : ''}
                     </span>
                 </td>
                 <td class="px-6 py-4 text-right">
                     <div class="flex justify-end gap-2">
                         <a href="{{ url('borrowings') }}/${b.id}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 text-sm font-medium transition">
-                            <i class="fas fa-eye"></i>View
+                            <i class="fas fa-eye"></i>${locale === 'en-US' ? 'View' : 'Lihat'}
                         </a>
                         @if(auth()->user()->role->name === 'Petugas' || auth()->user()->role->name === 'Manager')
                             <a href="{{ url('returns/create?borrowing_id=') }}${b.id}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-green-50 text-green-700 hover:bg-green-100 text-sm font-medium transition">
-                                <i class="fas fa-undo"></i>Return
+                                <i class="fas fa-undo"></i>${locale === 'en-US' ? 'Return' : 'Kembalikan'}
                             </a>
                         @endif
                     </div>
@@ -156,7 +158,7 @@
         `).join('');
 
         document.getElementById('borrowing-table').innerHTML = html ||
-            '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">No borrowing records found</td></tr>';
+            '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">{{ session('locale') === 'en' ? 'No borrowing records found' : 'Data peminjaman tidak ditemukan' }}</td></tr>';
     }
 
     function renderPagination(data) {
@@ -168,7 +170,7 @@
 
         let html = '';
         if (data.meta.current_page > 1) {
-            html += `<button onclick="loadBorrowings(${data.meta.current_page - 1})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">← Previous</button>`;
+            html += `<button onclick="loadBorrowings(${data.meta.current_page - 1})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">${locale === 'en-US' ? '← Previous' : '← Sebelumnya'}</button>`;
         }
 
         for (let i = 1; i <= Math.min(5, data.meta.last_page); i++) {
@@ -176,7 +178,7 @@
         }
 
         if (data.meta.current_page < data.meta.last_page) {
-            html += `<button onclick="loadBorrowings(${data.meta.current_page + 1})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">Next →</button>`;
+            html += `<button onclick="loadBorrowings(${data.meta.current_page + 1})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">${locale === 'en-US' ? 'Next →' : 'Berikutnya →'}</button>`;
         }
 
         container.innerHTML = html;

@@ -119,7 +119,9 @@ class EquipmentService{
                 'condition_notes' => $data['condition_notes'] ?? $equipment->condition_notes,
                 'image_path' => $data['image_path'] ?? $equipment->image_path,
                 'image_uploaded_by' => $data['image_uploaded_by'] ?? $equipment->image_uploaded_by,
-                'image_uploaded_at' => $data['image_uploaded_at'] ?? $equipment->image_uploaded_at
+                'image_uploaded_at' => $data['image_uploaded_at'] ?? $equipment->image_uploaded_at,
+                'image_deleted_by' => $data['image_deleted_by'] ?? $equipment->image_deleted_by,
+                'image_deleted_at' => $data['image_deleted_at'] ?? $equipment->image_deleted_at
             ]);
 
             return [

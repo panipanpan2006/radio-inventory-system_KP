@@ -1,64 +1,171 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
-    <title>QR Code</title>
     <style>
-        @page { size: A4; margin: 20mm; }
-        body { font-family: DejaVu Sans, sans-serif; color: #111827; }
-        .container { width: 100%; padding: 24px; }
-        .card { border: none; border-radius: 10px; padding: 20px; background: linear-gradient(180deg, #e2f0ff 0%, #ffffff 100%); }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; }
-        .logo-box { background: #ffffff; border: none; border-radius: 10px; padding: 6px; }
-        .logo { width: 120px; display: block; }
-        .content { display: flex; gap: 24px; margin-top: 20px; }
-        .qr-box { background: #ffffff; border: none; border-radius: 10px; padding: 10px; width: 240px; height: 240px; display: flex; align-items: center; justify-content: center; }
-        .qr { width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
-        .name { font-size: 18px; font-weight: 700; margin-top: 0; }
-        .nik { font-size: 12px; color: #6b7280; margin-top: 2px; }
-        .instruction { margin-top: 8px; font-size: 12px; color: #111827; }
-        .tip { margin-top: 20px; text-align: left; border: none; background: #e6f0ff; padding: 12px; border-radius: 0; font-size: 12px; }
-        .tip ul { margin: 8px 0 0 0; padding-left: 14px; font-family: "Times New Roman", serif; }
-        .tip li { list-style: none; margin: 6px 0; }
+        @page { size: 243pt 153pt; margin: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: DejaVu Sans, sans-serif;
+        }
+        html, body {
+            width: 243pt;
+            height: 153pt;
+            overflow: hidden;
+            background: #edf2f8;
+        }
+        .page {
+            width: 243pt;
+            height: 153pt;
+            padding: 6pt;
+        }
+        .card {
+            width: 231pt;
+            height: 141pt;
+            border-radius: 10pt;
+            border: .7pt solid #d2dae7;
+            background: linear-gradient(180deg, #eef4fc 0%, #f8fbff 100%);
+            overflow: hidden;
+            padding: 8pt;
+        }
+        .header {
+            width: 100%;
+            display: table;
+            margin-bottom: 6pt;
+        }
+        .title,
+        .logo-cell {
+            display: table-cell;
+            vertical-align: middle;
+        }
+        .title {
+            font-size: 6pt;
+            font-weight: 700;
+            letter-spacing: .4pt;
+            color: #193a70;
+            text-transform: uppercase;
+        }
+        .logo-cell {
+            text-align: right;
+            width: 62pt;
+        }
+        .logo-wrap {
+            display: inline-block;
+            border-radius: 5pt;
+            border: .5pt solid #d7deea;
+            background: #fff;
+            padding: 2pt 5pt;
+            line-height: 0;
+        }
+        .logo {
+            height: 10pt;
+            width: auto;
+            max-width: 48pt;
+            display: block;
+        }
+        .content {
+            width: 100%;
+            display: table;
+            height: 108pt;
+        }
+        .qr-cell,
+        .info-cell {
+            display: table-cell;
+            vertical-align: top;
+        }
+        .qr-cell {
+            width: 66pt;
+        }
+        .qr-wrap {
+            width: 60pt;
+            height: 60pt;
+            border-radius: 5pt;
+            border: .6pt solid #d4dce8;
+            background: #fff;
+            padding: 3pt;
+            overflow: hidden;
+        }
+        .qr-wrap img {
+            width: 100%;
+            height: 100%;
+            border-radius: 2.5pt;
+            display: block;
+        }
+        .info-cell {
+            padding-left: 4pt;
+        }
+        .name {
+            font-size: {{ max(8, min((int)($nameFontSize ?? 11), 11)) }}pt;
+            line-height: 1.12;
+            font-weight: 700;
+            color: #102a4f;
+            max-height: 28pt;
+            overflow: hidden;
+            margin-bottom: 3pt;
+        }
+        .name-line {
+            display: block;
+        }
+        .nik {
+            font-size: {{ max(7, min((int)($nikFontSize ?? 9), 9)) }}pt;
+            color: #374a66;
+            margin-bottom: 6pt;
+            line-height: 1.1;
+            font-weight: 600;
+        }
+        .instruction {
+            font-size: 7pt;
+            line-height: 1.28;
+            color: #1f2f46;
+            margin-bottom: 5pt;
+            max-height: 24pt;
+            overflow: hidden;
+        }
+        .created {
+            font-size: 6.6pt;
+            color: #4a5b75;
+            line-height: 1.1;
+        }
     </style>
 </head>
 <body>
-    <div class="container">
+    @php
+        $qrImage = $qrBase64 ? 'data:image/png;base64,' . $qrBase64 : '';
+        $logoImage = $logoBase64 ? 'data:image/jpeg;base64,' . $logoBase64 : '';
+    @endphp
+    <div class="page">
         <div class="card">
             <div class="header">
-                <div></div>
-                @if(!empty($logoBase64))
-                    <div class="logo-box">
-                        <img src="data:image/jpeg;base64,{{ $logoBase64 }}" alt="Logo" class="logo" />
-                    </div>
-                @endif
+                <div class="title">{{ __('Kartu QR Inventaris') }}</div>
+                <div class="logo-cell">
+                    @if ($logoImage !== '')
+                        <span class="logo-wrap">
+                            <img class="logo" src="{{ $logoImage }}" alt="JICT Logo">
+                        </span>
+                    @endif
+                </div>
             </div>
 
             <div class="content">
-                <div class="qr-box">
-                    <div class="qr">
-                        @if(!empty($qrBase64))
-                            <img src="data:image/png;base64,{{ $qrBase64 }}" alt="QR Code" style="width:100%; height:100%; object-fit:contain;" />
-                        @else
-                            <div>QR Code tidak tersedia</div>
+                <div class="qr-cell">
+                    <div class="qr-wrap">
+                        @if ($qrImage !== '')
+                            <img src="{{ $qrImage }}" alt="QR Code">
                         @endif
                     </div>
                 </div>
-                <div>
-                    <div class="name">{{ $user->name ?? '-' }}</div>
-                    <div class="nik">{{ $user->nik ?? '-' }}</div>
-                    <div class="instruction">Tunjukkan QR Code ini kepada Petugas Inventaris saat meminjam atau mengembalikan alat</div>
+                <div class="info-cell">
+                    <div class="name">
+                        @foreach (($nameLines ?? [$user->name]) as $line)
+                            <span class="name-line">{{ $line }}</span>
+                        @endforeach
+                    </div>
+                    <div class="nik">{{ $user->nik }}</div>
+                    <div class="instruction">{{ $pdfInstruction ?? __('Show this QR to inventory officer.') }}</div>
+                    <div class="created">{{ __('Terdaftar') }} {{ $createdAtText ?? now()->format('d/m/Y') }}</div>
                 </div>
-            </div>
-
-            <div class="tip">
-                <strong>TIPS MENGGUNAKAN QR CODE:</strong>
-                <ul>
-                    <li>* Simpan screenshot di HP</li>
-                    <li>* Boleh lakukan Print/Laminating (opsional)</li>
-                    <li>* QR Code ditunjukkan pada Petugas</li>
-                    <li>* Jangan bagikan ke orang lain</li>
-                </ul>
             </div>
         </div>
     </div>

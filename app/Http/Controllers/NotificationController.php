@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\BorrowingTransaction;
 use App\Models\ReturnDetail;
 use App\Models\ReturnTransaction;
-use App\Models\User;
-use App\Models\Equipment;
 use App\Models\AuditLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -127,50 +125,71 @@ class NotificationController extends Controller
             }
         }
 
-        $newEquipments = Equipment::latest('created_at')->limit(10)->get();
-        foreach ($newEquipments as $eq) {
-            $push([
-                'type' => 'admin_update',
-                'title' => 'Update dari Admin',
-                'message' => "Alat baru ditambahkan: {$eq->code} - {$eq->name}",
-                'created_at' => $eq->created_at?->toIso8601String(),
-                'icon' => 'fa-boxes',
-                'color' => 'purple'
-            ]);
-        }
+        if (in_array($role, ['Admin', 'Manager'], true)) {
+            $auditLogs = AuditLog::with('user')
+                ->whereIn('table_name', ['equipment', 'users'])
+                ->whereIn('operation', ['INSERT', 'UPDATE', 'DELETE'])
+                ->latest('created_at')
+                ->limit(20)
+                ->get();
 
-        $newWorkers = User::with('role')
-            ->whereHas('role', fn($q) => $q->where('name', 'Pekerja'))
-            ->latest('created_at')
-            ->limit(10)
-            ->get();
+            foreach ($auditLogs as $log) {
+                $actorName = $log->user?->name ?? 'Sistem';
+                $actionMap = [
+                    'INSERT' => 'menambahkan',
+                    'UPDATE' => 'memperbarui',
+                    'DELETE' => 'menghapus'
+                ];
+                $action = $actionMap[$log->operation] ?? 'mengubah';
+                $targetType = $log->table_name === 'equipment' ? 'alat' : 'pengguna';
 
-        foreach ($newWorkers as $u) {
-            $push([
-                'type' => 'admin_update',
-                'title' => 'Update dari Admin',
-                'message' => "Pekerja baru ditambahkan: {$u->name} ({$u->nik})",
-                'created_at' => $u->created_at?->toIso8601String(),
-                'icon' => 'fa-user-plus',
-                'color' => 'purple'
-            ]);
-        }
+                $payload = is_array($log->new_value) ? $log->new_value : [];
+                $identifier = $log->record_id ? "ID #{$log->record_id}" : '-';
 
-        $systemUpdates = AuditLog::with('user')
-            ->where('operation', 'UPDATE')
-            ->latest('created_at')
-            ->limit(10)
-            ->get();
+                if ($log->table_name === 'equipment') {
+                    $code = $payload['code'] ?? null;
+                    $name = $payload['name'] ?? null;
+                    if ($code && $name) {
+                        $identifier = "{$code} - {$name}";
+                    } elseif ($code) {
+                        $identifier = $code;
+                    } elseif ($name) {
+                        $identifier = $name;
+                    }
+                }
 
-        foreach ($systemUpdates as $log) {
-            $push([
-                'type' => 'admin_update',
-                'title' => 'Update dari Admin',
-                'message' => "Perubahan sistem pada {$log->table_name}",
-                'created_at' => $log->created_at?->toIso8601String(),
-                'icon' => 'fa-gear',
-                'color' => 'purple'
-            ]);
+                if ($log->table_name === 'users') {
+                    $name = $payload['name'] ?? null;
+                    $nik = $payload['nik'] ?? null;
+                    if ($name && $nik) {
+                        $identifier = "{$name} ({$nik})";
+                    } elseif ($name) {
+                        $identifier = $name;
+                    } elseif ($nik) {
+                        $identifier = $nik;
+                    }
+                }
+
+                $iconMap = [
+                    'INSERT' => 'fa-user-plus',
+                    'UPDATE' => 'fa-pen-to-square',
+                    'DELETE' => 'fa-trash'
+                ];
+                $colorMap = [
+                    'INSERT' => 'green',
+                    'UPDATE' => 'blue',
+                    'DELETE' => 'red'
+                ];
+
+                $push([
+                    'type' => 'admin_update',
+                    'title' => "Update dari {$actorName}",
+                    'message' => "{$actorName} {$action} {$targetType}: {$identifier}",
+                    'created_at' => $log->created_at?->toIso8601String(),
+                    'icon' => $iconMap[$log->operation] ?? 'fa-gear',
+                    'color' => $colorMap[$log->operation] ?? 'purple'
+                ]);
+            }
         }
 
         $cutoff = Carbon::now()->subDay();

@@ -24,6 +24,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
+        @php
+            $isEn = session('locale') === 'en';
+        @endphp
         <div id="app-shell" class="min-h-screen flex flex-col transition-transform duration-300 ease-in-out">
             <!-- Navigation -->
             @auth
@@ -36,12 +39,12 @@
                                     <i class="fas fa-microphone text-white font-bold text-lg"></i>
                                 </div>
                                 <a href="{{ route('dashboard') }}" class="text-xl font-bold text-gray-900">
-                                    Radio Inventory Monitoring System
+                                    {{ $isEn ? 'Radio Inventory Monitoring System' : 'Sistem Monitoring Inventaris Radio' }}
                                 </a>
                             </div>
 
                             <div class="flex items-center">
-                                <button class="text-gray-600 hover:text-gray-900 transition active:scale-95 rounded-lg p-2" id="sidebar-toggle" aria-label="Open navigation">
+                                <button class="text-gray-600 hover:text-gray-900 transition active:scale-95 rounded-lg p-2" id="sidebar-toggle" aria-label="{{ $isEn ? 'Open navigation' : 'Buka navigasi' }}">
                                     <i class="fas fa-bars text-xl"></i>
                                 </button>
                             </div>
@@ -56,7 +59,7 @@
                         <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
                             <i class="fas fa-microphone text-white font-bold text-lg"></i>
                         </div>
-                        <span class="text-lg font-bold text-gray-900">RIM System</span>
+                        <span class="text-lg font-bold text-gray-900">{{ $isEn ? 'RIM System' : 'Sistem RIM' }}</span>
                     </div>
                     <div class="p-4 space-y-2 flex-1">
                         @if(auth()->user()->role->name === 'Admin')
@@ -70,7 +73,7 @@
                                 <i class="fas fa-users"></i>{{ session('locale') === 'en' ? 'Users' : 'Pengguna' }}
                             </a>
                             <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('reports.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                <i class="fas fa-file-alt"></i>Riwayat & Laporan
+                                <i class="fas fa-file-alt"></i>{{ $isEn ? 'History & Reports' : 'Riwayat & Laporan' }}
                             </a>
                             <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('notifications.index') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-bell"></i>{{ session('locale') === 'en' ? 'Notifications' : 'Notifikasi' }}
@@ -86,7 +89,7 @@
                                 <i class="fas fa-users"></i>{{ session('locale') === 'en' ? 'Users' : 'Pengguna' }}
                             </a>
                             <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('reports.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                <i class="fas fa-file-alt"></i>Riwayat & Laporan
+                                <i class="fas fa-file-alt"></i>{{ $isEn ? 'History & Reports' : 'Riwayat & Laporan' }}
                             </a>
                             <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('notifications.index') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-bell"></i>{{ session('locale') === 'en' ? 'Notifications' : 'Notifikasi' }}
@@ -97,15 +100,15 @@
                             </a>
                             <details class="group">
                                 <summary class="flex items-center gap-3 px-3 py-2 rounded-lg transition cursor-pointer text-gray-700 hover:bg-gray-100">
-                                    <i class="fas fa-hand-holding"></i>Peminjaman
+                                    <i class="fas fa-hand-holding"></i>{{ $isEn ? 'Borrowings' : 'Peminjaman' }}
                                     <i class="fas fa-chevron-down ml-auto text-xs group-open:rotate-180 transition"></i>
                                 </summary>
                                 <div class="ml-7 mt-1 space-y-1">
                                     <a href="{{ route('borrowings.scan') }}" class="block px-3 py-2 rounded-lg transition {{ request()->routeIs('borrowings.scan') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                        <i class="fas fa-qrcode mr-2"></i>Scan QR
+                                        <i class="fas fa-qrcode mr-2"></i>{{ $isEn ? 'Scan QR' : 'Scan QR' }}
                                     </a>
                                     <a href="{{ route('borrowings.manual') }}" class="block px-3 py-2 rounded-lg transition {{ request()->routeIs('borrowings.manual') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                        <i class="fas fa-pen-to-square mr-2"></i>Manual
+                                        <i class="fas fa-pen-to-square mr-2"></i>{{ $isEn ? 'Manual' : 'Manual' }}
                                     </a>
                                 </div>
                             </details>
@@ -116,18 +119,18 @@
                                 </summary>
                                 <div class="ml-7 mt-1 space-y-1">
                                     <a href="{{ route('returns.create') }}" class="block px-3 py-2 rounded-lg transition {{ request()->routeIs('returns.create') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                        <i class="fas fa-qrcode mr-2"></i>Scan QR
+                                        <i class="fas fa-qrcode mr-2"></i>{{ $isEn ? 'Scan QR' : 'Scan QR' }}
                                     </a>
                                     <a href="{{ route('returns.manual') }}" class="block px-3 py-2 rounded-lg transition {{ request()->routeIs('returns.manual') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                        <i class="fas fa-pen-to-square mr-2"></i>Manual
+                                        <i class="fas fa-pen-to-square mr-2"></i>{{ $isEn ? 'Manual' : 'Manual' }}
                                     </a>
                                 </div>
                             </details>
                             <a href="{{ route('equipment.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('equipment.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                <i class="fas fa-boxes"></i>Data Alat
+                                <i class="fas fa-boxes"></i>{{ $isEn ? 'Equipment Data' : 'Data Alat' }}
                             </a>
                             <a href="{{ route('workers.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('workers.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                <i class="fas fa-users"></i>Data Pekerja
+                                <i class="fas fa-users"></i>{{ $isEn ? 'Workers Data' : 'Data Pekerja' }}
                             </a>
                             <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('notifications.index') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-bell"></i>{{ session('locale') === 'en' ? 'Notifications' : 'Notifikasi' }}

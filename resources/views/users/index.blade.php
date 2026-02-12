@@ -46,7 +46,7 @@
                 <option value="all">{{ session('locale') === 'en' ? 'All' : 'Semua' }}</option>
             </select>
             <button onclick="filterUsers()" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105">
-                <i class="fas fa-search mr-2"></i>Filter
+                <i class="fas fa-search mr-2"></i>{{ session('locale') === 'en' ? 'Filter' : 'Saring' }}
             </button>
         </div>
     </div>
@@ -75,7 +75,7 @@
     <!-- Pagination -->
     <div class="mt-6 flex justify-between items-center">
         <div class="text-sm text-gray-600" id="pagination-info">
-            Showing 0 to 0 of 0 results
+            {{ session('locale') === 'en' ? 'Showing 0 to 0 of 0 results' : 'Menampilkan 0 sampai 0 dari 0 data' }}
         </div>
         <div class="flex gap-2" id="pagination-controls">
             <!-- Pagination buttons will be inserted here -->
@@ -244,7 +244,7 @@
         })
         .catch(error => {
             console.error('Failed to load users:', error);
-            document.getElementById('users-table').innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-red-500">Failed to load users</td></tr>';
+            document.getElementById('users-table').innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-red-500">{{ session('locale') === 'en' ? 'Failed to load users' : 'Gagal memuat pengguna' }}</td></tr>';
         });
     }
 

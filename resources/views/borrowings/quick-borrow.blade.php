@@ -26,9 +26,9 @@
             <div class="step-circle" id="step3-circle">3</div>
         </div>
         <div class="flex justify-between text-sm text-gray-600">
-            <span>Pilih Alat</span>
-            <span>Scan QR Pekerja</span>
-            <span>Konfirmasi</span>
+            <span>{{ session('locale') === 'en' ? 'Select Equipment' : 'Pilih Alat' }}</span>
+            <span>{{ session('locale') === 'en' ? 'Scan Worker QR' : 'Scan QR Pekerja' }}</span>
+            <span>{{ session('locale') === 'en' ? 'Confirmation' : 'Konfirmasi' }}</span>
         </div>
     </div>
 
@@ -148,14 +148,14 @@
                     <div class="border-l-4 border-blue-600 pl-4">
                         <label class="text-sm font-medium text-gray-500">{{ session('locale') === 'en' ? 'Worker' : 'Peminjam' }}</label>
                         <p id="confirm-worker-name" class="text-lg font-semibold text-gray-900">-</p>
-                        <p id="confirm-worker-nik" class="text-sm text-gray-600">NIK: -</p>
+                        <p id="confirm-worker-nik" class="text-sm text-gray-600">{{ session('locale') === 'en' ? 'NIK' : 'NIK' }}: -</p>
                     </div>
 
                     <!-- Officer Details -->
                     <div class="border-l-4 border-green-600 pl-4">
                         <label class="text-sm font-medium text-gray-500">{{ session('locale') === 'en' ? 'Officer' : 'Petugas' }}</label>
                         <p class="text-lg font-semibold text-gray-900">{{ auth()->user()->name }}</p>
-                        <p class="text-sm text-gray-600">NIK: {{ auth()->user()->nik }}</p>
+                        <p class="text-sm text-gray-600">{{ session('locale') === 'en' ? 'NIK' : 'NIK' }}: {{ auth()->user()->nik }}</p>
                     </div>
 
                     <!-- Equipment List -->
@@ -190,9 +190,9 @@
                                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                             >
                                 <option value="">-- {{ session('locale') === 'en' ? 'Select Shift' : 'Pilih Shift' }} --</option>
-                                <option value="Pagi">Pagi (07:00 - 15:00)</option>
-                                <option value="Siang">Siang (15:00 - 23:00)</option>
-                                <option value="Malam">Malam (23:00 - 07:00)</option>
+                                <option value="Pagi">{{ session('locale') === 'en' ? 'Morning (07:00 - 15:00)' : 'Pagi (07:00 - 15:00)' }}</option>
+                                <option value="Siang">{{ session('locale') === 'en' ? 'Afternoon (15:00 - 23:00)' : 'Siang (15:00 - 23:00)' }}</option>
+                                <option value="Malam">{{ session('locale') === 'en' ? 'Night (23:00 - 07:00)' : 'Malam (23:00 - 07:00)' }}</option>
                             </select>
                         </div>
                     </div>
@@ -324,7 +324,7 @@ function updateSelectedItems() {
                 </button>
             </div>
         `).join('');
-        container.innerHTML = html + `<div class="mt-2 pt-2 border-t text-sm font-semibold text-gray-900">Total: ${selectedEquipment.length} alat</div>`;
+        container.innerHTML = html + `<div class="mt-2 pt-2 border-t text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Total' : 'Total' }}: ${selectedEquipment.length} {{ session('locale') === 'en' ? 'items' : 'alat' }}</div>`;
         document.getElementById('next-to-scan').disabled = false;
     }
 }
@@ -434,15 +434,15 @@ function displayWorkerInfo(worker) {
             </div>
             <div class="space-y-2 text-sm">
                 <div class="flex justify-between">
-                    <span class="text-gray-600">NIK:</span>
+                    <span class="text-gray-600">{{ session('locale') === 'en' ? 'NIK' : 'NIK' }}:</span>
                     <span class="font-medium">${worker.nik}</span>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-gray-600">Email:</span>
+                    <span class="text-gray-600">{{ session('locale') === 'en' ? 'Email' : 'Email' }}:</span>
                     <span class="font-medium">${worker.email}</span>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-gray-600">Phone:</span>
+                    <span class="text-gray-600">{{ session('locale') === 'en' ? 'Phone' : 'Telepon' }}:</span>
                     <span class="font-medium">${worker.phone || '-'}</span>
                 </div>
             </div>
@@ -452,7 +452,7 @@ function displayWorkerInfo(worker) {
 
     // Update confirmation
     document.getElementById('confirm-worker-name').textContent = worker.name;
-    document.getElementById('confirm-worker-nik').textContent = `NIK: ${worker.nik}`;
+    document.getElementById('confirm-worker-nik').textContent = `{{ session('locale') === 'en' ? 'NIK' : 'NIK' }}: ${worker.nik}`;
     document.getElementById('form-borrower-id').value = worker.id;
 }
 

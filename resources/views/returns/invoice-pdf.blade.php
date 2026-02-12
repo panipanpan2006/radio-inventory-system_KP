@@ -26,17 +26,17 @@
 <body>
     <div class="page">
         <div class="card">
-            <div class="title">PENGEMBALIAN</div>
+            <div class="title">{{ session('locale') === 'en' ? 'RETURN' : 'PENGEMBALIAN' }}</div>
             <div class="code">{{ $return->transaction_code }}</div>
 
             <div class="row">
                 <div>
-                    <div class="label">Peminjam</div>
+                    <div class="label">{{ session('locale') === 'en' ? 'Borrower' : 'Peminjam' }}</div>
                     <div class="value">{{ $return->borrowingTransaction->borrower->name ?? '-' }}</div>
                     <div class="value-small">{{ $return->borrowingTransaction->borrower->nik ?? '-' }}</div>
                 </div>
                 <div style="text-align: right;">
-                    <div class="label">Waktu</div>
+                    <div class="label">{{ session('locale') === 'en' ? 'Time' : 'Waktu' }}</div>
                     @php
                         $returnDateTime = '-';
                         if (!empty($return->return_date)) {
@@ -46,12 +46,14 @@
                                 'Y-m-d H:i:s',
                                 "{$datePart} {$timePart}",
                                 'Asia/Jakarta'
-                            )->format('n/j/Y, g:i:s A');
+                            )
+                                ->locale(app()->getLocale())
+                                ->translatedFormat(session('locale') === 'en' ? 'M d Y, H:i' : 'd M Y, H:i');
                         }
                     @endphp
                     <div class="value">{{ $returnDateTime }}</div>
                     <div style="margin-top: 10px;">
-                        <div class="label">Petugas</div>
+                        <div class="label">{{ session('locale') === 'en' ? 'Officer' : 'Petugas' }}</div>
                         <div class="value">{{ $return->receiverOfficer->name ?? '-' }}</div>
                     </div>
                 </div>
@@ -60,10 +62,10 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="pl-4">Nama Alat</th>
-                        <th>Kode Alat</th>
-                        <th>Tipe Alat</th>
-                        <th>Kondisi Alat</th>
+                        <th class="pl-4">{{ session('locale') === 'en' ? 'Equipment Name' : 'Nama Alat' }}</th>
+                        <th>{{ session('locale') === 'en' ? 'Equipment Code' : 'Kode Alat' }}</th>
+                        <th>{{ session('locale') === 'en' ? 'Equipment Type' : 'Tipe Alat' }}</th>
+                        <th>{{ session('locale') === 'en' ? 'Condition' : 'Kondisi Alat' }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -74,9 +76,9 @@
                                 $condition = 'good';
                             }
                             $conditionLabel = match ($condition) {
-                                'damaged' => 'Rusak',
-                                'lost' => 'Hilang',
-                                default => 'Baik'
+                                'damaged' => session('locale') === 'en' ? 'Damaged' : 'Rusak',
+                                'lost' => session('locale') === 'en' ? 'Lost' : 'Hilang',
+                                default => session('locale') === 'en' ? 'Good' : 'Baik'
                             };
                         @endphp
                         <tr>
@@ -90,7 +92,7 @@
             </table>
 
             <div class="footer">
-                <p>Dokumen ini digenerate secara otomatis oleh Radio Inventory System</p>
+                <p>{{ session('locale') === 'en' ? 'This document is generated automatically by Radio Inventory System' : 'Dokumen ini digenerate secara otomatis oleh Radio Inventory System' }}</p>
                 <p>© 2026 PT. Jakarta International Container Terminal (JICT)</p>
             </div>
         </div>

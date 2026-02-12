@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Radio Inventory System</title>
+    <title>{{ session('locale') === 'en' ? 'Login - Radio Inventory System' : 'Masuk - Sistem Inventaris Radio' }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gradient-to-br from-blue-600 to-blue-800 min-h-screen flex items-center justify-center px-4 py-8">
-    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-2xl overflow-hidden grid md:grid-cols-2">
+<body class="bg-gradient-to-br from-slate-900 via-indigo-900 to-sky-700 min-h-screen flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-3xl bg-white/95 backdrop-blur rounded-2xl shadow-2xl ring-1 ring-white/10 overflow-hidden grid md:grid-cols-2">
         <!-- Left: Login -->
         <div class="p-6 md:p-8">
             <!-- Title Section -->
             <div class="text-center mb-6">
-                <h1 class="text-xl font-bold text-gray-900 mb-1">Radio Inventory</h1>
+                <h1 class="text-xl font-bold text-gray-900 mb-1">{{ session('locale') === 'en' ? 'Radio Inventory' : 'Inventaris Radio' }}</h1>
                 <p class="text-gray-600 text-sm">{{ session('locale') === 'en' ? 'Monitoring System' : 'Sistem Monitoring' }}</p>
             </div>
 
@@ -62,8 +62,8 @@
                         value="{{ old('email') }}"
                         required
                         autofocus
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition @error('email') border-red-500 @enderror"
-                        placeholder="your@email.com"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition @error('email') border-red-500 @enderror"
+                        placeholder="{{ session('locale') === 'en' ? 'you@example.com' : 'anda@email.com' }}"
                     >
                     @error('email')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -81,7 +81,7 @@
                             id="password"
                             name="password"
                             required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition @error('password') border-red-500 @enderror"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition @error('password') border-red-500 @enderror"
                             placeholder="{{ session('locale') === 'en' ? 'Enter your password' : 'Masukkan kata sandi' }}"
                         >
                         <button type="button" class="absolute right-3 top-3 text-gray-500 hover:text-gray-700" id="toggle-password">
@@ -100,13 +100,13 @@
                         type="checkbox"
                         id="remember"
                         name="remember"
-                        class="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                        class="w-4 h-4 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-500"
                     >
                     <label for="remember" class="text-sm text-gray-600">
                         {{ session('locale') === 'en' ? 'Remember me' : 'Ingat saya' }}
                     </label>
                     </div>
-                    <a href="{{ route('password.forgot') }}" class="text-sm text-blue-600 hover:text-blue-700 font-medium underline">
+                    <a href="{{ route('password.forgot') }}" class="text-sm text-indigo-600 hover:text-indigo-700 font-medium underline">
                         {{ session('locale') === 'en' ? 'Forgot your password?' : 'Lupa kata sandi anda?' }}
                     </a>
                 </div>
@@ -114,7 +114,7 @@
                 <!-- Submit Button -->
                 <button
                     type="submit"
-                    class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2"
+                    class="w-full bg-gradient-to-r from-indigo-600 to-sky-600 text-white font-semibold py-3 rounded-lg hover:from-indigo-700 hover:to-sky-700 transition flex items-center justify-center gap-2"
                 >
                     <i class="fas fa-sign-in-alt"></i>
                     {{ session('locale') === 'en' ? 'Login' : 'Masuk' }}
@@ -124,15 +124,15 @@
         </div>
 
         <!-- Right: Panel -->
-        <div class="bg-blue-600 text-white p-8 flex flex-col justify-center items-center text-center">
-            <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shadow-lg mb-4">
+        <div class="bg-gradient-to-br from-indigo-600 via-sky-600 to-emerald-500 text-white p-8 flex flex-col justify-center items-center text-center">
+            <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shadow-lg mb-4 ring-1 ring-white/20">
                 <i class="fas fa-microphone text-white text-2xl"></i>
             </div>
             <h2 class="text-2xl font-bold mb-3">{{ session('locale') === 'en' ? 'Hello, Friend!' : 'Halo, Teman!' }}</h2>
-            <p class="text-blue-100 mb-6 text-sm">
-                {{ session('locale') === 'en' ? 'Register now and start using the Radio storage service' : 'Daftarkan diri anda dan mulai gunakan layanan penyimpanan Radio segera' }}
+            <p class="text-white/85 mb-6 text-sm">
+                {{ session('locale') === 'en' ? 'Register now and start using the radio inventory service' : 'Daftarkan diri Anda dan mulai gunakan layanan inventaris radio' }}
             </p>
-            <a href="{{ route('register') }}" class="inline-flex items-center justify-center px-6 py-2 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 text-sm">
+            <a href="{{ route('register') }}" class="inline-flex items-center justify-center px-6 py-2 bg-white text-indigo-700 rounded-lg font-semibold hover:bg-white/90 text-sm">
                 {{ session('locale') === 'en' ? 'Sign Up' : 'Daftar' }}
             </a>
         </div>

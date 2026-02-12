@@ -21,6 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'ip.restrict' => \App\Http\Middleware\IpRestriction::class,
         ]);
 
+        $middleware->web(append: [
+            \App\Http\Middleware\SetLocale::class,
+        ]);
+
         // API middleware groups
         $middleware->api([
             'throttle:60,1',

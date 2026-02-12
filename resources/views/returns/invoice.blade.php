@@ -6,18 +6,18 @@
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="bg-white rounded-lg shadow p-8">
         <div class="text-center">
-            <h1 class="text-3xl font-bold text-gray-900 tracking-wide">PENGEMBALIAN</h1>
+            <h1 class="text-3xl font-bold text-gray-900 tracking-wide">{{ session('locale') === 'en' ? 'RETURN' : 'PENGEMBALIAN' }}</h1>
             <div class="text-xs text-gray-500 mt-1">{{ $return->transaction_code }}</div>
         </div>
 
         <div class="mt-6 flex items-start justify-between text-sm text-gray-700">
             <div>
-                <div class="text-xs text-gray-500">Peminjam</div>
+                <div class="text-xs text-gray-500">{{ session('locale') === 'en' ? 'Borrower' : 'Peminjam' }}</div>
                 <div class="text-lg font-semibold text-gray-900">{{ $return->borrowingTransaction->borrower->name ?? '-' }}</div>
                 <div class="text-sm font-semibold text-gray-700 mt-1">{{ $return->borrowingTransaction->borrower->nik ?? '-' }}</div>
             </div>
             <div class="text-right">
-                <div class="text-sm text-gray-500">Waktu</div>
+                <div class="text-sm text-gray-500">{{ session('locale') === 'en' ? 'Time' : 'Waktu' }}</div>
                 <div class="text-base font-semibold text-gray-800">
                     @php
                         $returnDateTime = '-';
@@ -28,13 +28,15 @@
                                 'Y-m-d H:i:s',
                                 "{$datePart} {$timePart}",
                                 'Asia/Jakarta'
-                            )->format('n/j/Y, g:i:s A');
+                            )
+                                ->locale(app()->getLocale())
+                                ->translatedFormat(session('locale') === 'en' ? 'M d Y, H:i' : 'd M Y, H:i');
                         }
                     @endphp
                     {{ $returnDateTime }}
                 </div>
                 <div class="mt-3">
-                    <div class="text-sm text-gray-500">Petugas</div>
+                    <div class="text-sm text-gray-500">{{ session('locale') === 'en' ? 'Officer' : 'Petugas' }}</div>
                     <div class="text-base font-semibold text-gray-800">{{ $return->receiverOfficer->name ?? '-' }}</div>
                 </div>
             </div>
@@ -44,10 +46,10 @@
             <table class="w-full text-sm">
                 <thead class="border-b border-gray-200 text-gray-700 bg-gray-100">
                     <tr>
-                        <th class="text-left py-2 pl-4">Nama Alat</th>
-                        <th class="text-left py-2">Kode Alat</th>
-                        <th class="text-left py-2">Tipe Alat</th>
-                        <th class="text-left py-2">Kondisi Alat</th>
+                        <th class="text-left py-2 pl-4">{{ session('locale') === 'en' ? 'Equipment Name' : 'Nama Alat' }}</th>
+                        <th class="text-left py-2">{{ session('locale') === 'en' ? 'Equipment Code' : 'Kode Alat' }}</th>
+                        <th class="text-left py-2">{{ session('locale') === 'en' ? 'Equipment Type' : 'Tipe Alat' }}</th>
+                        <th class="text-left py-2">{{ session('locale') === 'en' ? 'Condition' : 'Kondisi Alat' }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -58,9 +60,9 @@
                                 $condition = 'good';
                             }
                             $conditionLabel = match ($condition) {
-                                'damaged' => 'Rusak',
-                                'lost' => 'Hilang',
-                                default => 'Baik'
+                                'damaged' => session('locale') === 'en' ? 'Damaged' : 'Rusak',
+                                'lost' => session('locale') === 'en' ? 'Lost' : 'Hilang',
+                                default => session('locale') === 'en' ? 'Good' : 'Baik'
                             };
                         @endphp
                         <tr>
@@ -76,10 +78,10 @@
 
         <div class="mt-6 flex justify-center gap-3">
             <a href="{{ route('returns.download-invoice', $return->id) }}" class="px-5 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
-                <i class="fas fa-file-pdf mr-2"></i>Unduh PDF
+                <i class="fas fa-file-pdf mr-2"></i>{{ session('locale') === 'en' ? 'Download PDF' : 'Unduh PDF' }}
             </a>
             <a href="{{ route('dashboard') }}" class="px-5 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
-                Kembali ke Dasbor
+                {{ session('locale') === 'en' ? 'Back to Dashboard' : 'Kembali ke Dasbor' }}
             </a>
         </div>
     </div>

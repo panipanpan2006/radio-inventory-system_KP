@@ -34,7 +34,7 @@
                     <span class="font-medium text-gray-900">{{ $user->nik }}</span>
                 </div>
                 <div class="flex justify-between border-b pb-2">
-                    <span class="text-gray-500">Email Address</span>
+                    <span class="text-gray-500">{{ session('locale') === 'en' ? 'Email Address' : 'Alamat Email' }}</span>
                     <span class="font-medium text-gray-900">{{ $user->email }}</span>
                 </div>
                 <div class="flex justify-between border-b pb-2">

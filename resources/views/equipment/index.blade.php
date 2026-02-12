@@ -10,14 +10,14 @@
             <h1 class="text-3xl font-bold text-gray-900">
                 <i class="fas fa-microphone mr-3 text-blue-600"></i>
                 @if(auth()->user()->role->name === 'Petugas')
-                    Data Alat
+                    {{ session('locale') === 'en' ? 'Equipment Data' : 'Data Alat' }}
                 @else
                     {{ session('locale') === 'en' ? 'Equipment Management' : 'Manajemen Alat' }}
                 @endif
             </h1>
             <p class="text-gray-600 mt-2">
                 @if(auth()->user()->role->name === 'Petugas')
-                    Menunjukkan semua data alat pada penyimpanan
+                    {{ session('locale') === 'en' ? 'Showing all equipment in storage' : 'Menunjukkan semua data alat pada penyimpanan' }}
                 @else
                     {{ session('locale') === 'en' ? 'Manage all radio equipment inventory' : 'Kelola semua inventori alat radio' }}
                 @endif
@@ -80,7 +80,7 @@
             </div>
             <div class="flex items-end">
                 <button id="filter-btn" class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105 font-medium">
-                    <i class="fas fa-filter mr-2"></i>Filter
+                    <i class="fas fa-filter mr-2"></i>{{ session('locale') === 'en' ? 'Filter' : 'Filter' }}
                 </button>
             </div>
         </div>
@@ -91,11 +91,11 @@
         <table class="w-full">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Foto</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Kode Alat</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Nama Alat</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Tipe Alat</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status Alat</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Photo' : 'Foto' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment Code' : 'Kode Alat' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment Name' : 'Nama Alat' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment Type' : 'Tipe Alat' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment Status' : 'Status Alat' }}</th>
                     <th class="px-6 py-3 text-right text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Actions' : 'Aksi' }}</th>
                 </tr>
             </thead>
@@ -113,13 +113,13 @@
     <div class="mt-6 flex flex-col gap-4">
         <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div class="flex flex-wrap items-center gap-2 text-sm">
-                <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">Jumlah Alat: {{ $equipmentCounts['total'] ?? 0 }}</span>
-                <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">Jumlah HT: {{ $equipmentCounts['handy_talky'] ?? 0 }}</span>
+                <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">{{ session('locale') === 'en' ? 'Total Equipment' : 'Jumlah Alat' }}: {{ $equipmentCounts['total'] ?? 0 }}</span>
+                <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">{{ session('locale') === 'en' ? 'Total HT' : 'Jumlah HT' }}: {{ $equipmentCounts['handy_talky'] ?? 0 }}</span>
             </div>
             <div id="pagination" class="flex justify-center gap-2"></div>
             <div class="flex flex-wrap items-center gap-2 text-sm md:justify-end">
-                <span class="px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">Jumlah Baterai: {{ $equipmentCounts['baterai'] ?? 0 }}</span>
-                <span class="px-3 py-1 rounded-full bg-purple-50 text-purple-700 font-medium">Jumlah Tablet: {{ $equipmentCounts['tablet'] ?? 0 }}</span>
+                <span class="px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">{{ session('locale') === 'en' ? 'Total Batteries' : 'Jumlah Baterai' }}: {{ $equipmentCounts['baterai'] ?? 0 }}</span>
+                <span class="px-3 py-1 rounded-full bg-purple-50 text-purple-700 font-medium">{{ session('locale') === 'en' ? 'Total Tablets' : 'Jumlah Tablet' }}: {{ $equipmentCounts['tablet'] ?? 0 }}</span>
             </div>
         </div>
     </div>
@@ -154,7 +154,7 @@
         .catch(error => {
             console.error('Failed to load equipment:', error);
             document.getElementById('equipment-table').innerHTML =
-                '<tr><td colspan="6" class="px-6 py-8 text-center text-red-500">Failed to load equipment</td></tr>';
+                '<tr><td colspan="6" class="px-6 py-8 text-center text-red-500">{{ session('locale') === 'en' ? 'Failed to load equipment' : 'Gagal memuat data alat' }}</td></tr>';
         });
     }
 
@@ -219,8 +219,8 @@
         `;
         }).join('');
 
-            document.getElementById('equipment-table').innerHTML = html ||
-            '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">{{ session('locale') === 'en' ? 'No equipment found' : 'Data alat tidak ditemukan' }}</td></tr>';
+                document.getElementById('equipment-table').innerHTML = html ||
+                '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">{{ session('locale') === 'en' ? 'No equipment found' : 'Data alat tidak ditemukan' }}</td></tr>';
     }
 
     function openEquipmentImageLightbox(url, name) {

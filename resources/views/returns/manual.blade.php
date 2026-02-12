@@ -1,25 +1,25 @@
 @extends('app')
 
-@section('title', 'Pengembalian Manual - Radio Inventory')
+@section('title', session('locale') === 'en' ? 'Manual Return - Radio Inventory' : 'Pengembalian Manual - Radio Inventory')
 
 @section('content')
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-clipboard-check mr-3 text-green-600"></i>Pengembalian Manual
+            <i class="fas fa-clipboard-check mr-3 text-green-600"></i>{{ session('locale') === 'en' ? 'Manual Return' : 'Pengembalian Manual' }}
         </h1>
-        <p class="text-gray-600 mt-2">Pilih pekerja dan transaksi peminjaman untuk melanjutkan pengembalian.</p>
+        <p class="text-gray-600 mt-2">{{ session('locale') === 'en' ? 'Select a worker and borrowing transaction to continue the return.' : 'Pilih pekerja dan transaksi peminjaman untuk melanjutkan pengembalian.' }}</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-users mr-2 text-green-600"></i>Pekerja
+                    <i class="fas fa-users mr-2 text-green-600"></i>{{ session('locale') === 'en' ? 'Workers' : 'Pekerja' }}
                 </h2>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Cari Pekerja (Nama atau NIK)</label>
+                <label class="block text-sm font-medium text-gray-700 mb-2">{{ session('locale') === 'en' ? 'Search Worker (Name or NIK)' : 'Cari Pekerja (Nama atau NIK)' }}</label>
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <input id="worker-search" type="text" placeholder="Ketik nama atau NIK..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg">
+                    <input id="worker-search" type="text" placeholder="{{ session('locale') === 'en' ? 'Type name or NIK...' : 'Ketik nama atau NIK...' }}" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg">
                     <button id="worker-search-btn" type="button" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
                         <i class="fas fa-search"></i>
                     </button>
@@ -28,23 +28,23 @@
                     <table class="w-full text-sm">
                         <thead class="border-b border-gray-200 text-gray-600">
                             <tr>
-                                <th class="text-left py-2 px-3">Nama Pekerja</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Worker Name' : 'Nama Pekerja' }}</th>
                                 <th class="text-left py-2 px-3">NIK</th>
-                                <th class="text-right py-2 px-3">Aksi</th>
+                                <th class="text-right py-2 px-3">{{ session('locale') === 'en' ? 'Action' : 'Aksi' }}</th>
                             </tr>
                         </thead>
                         <tbody id="worker-results">
-                            <tr><td colspan="3" class="py-4 px-3 text-center text-gray-500">Gunakan pencarian untuk menampilkan pekerja.</td></tr>
+                            <tr><td colspan="3" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'Use search to display workers.' : 'Gunakan pencarian untuk menampilkan pekerja.' }}</td></tr>
                         </tbody>
                     </table>
                 </div>
                 <div id="worker-pagination" class="mt-4 flex flex-wrap justify-center gap-2"></div>
 
                 <div class="mt-6">
-                    <p class="mb-3 text-sm text-gray-600">Catatan : Apabila pekerja tidak ditemukan, maka pekerja harus melakukan pendaftaran akun</p>
+                    <p class="mb-3 text-sm text-gray-600">{{ session('locale') === 'en' ? 'Note: If the worker is not found, they must register an account.' : 'Catatan : Apabila pekerja tidak ditemukan, maka pekerja harus melakukan pendaftaran akun' }}</p>
                     <div class="flex justify-end">
                         <button id="cancel-worker" type="button" class="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
-                            <i class="fas fa-times mr-2"></i>Batal Pilih
+                            <i class="fas fa-times mr-2"></i>{{ session('locale') === 'en' ? 'Cancel Selection' : 'Batal Pilih' }}
                         </button>
                     </div>
                 </div>
@@ -52,29 +52,29 @@
 
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-list mr-2 text-purple-600"></i>Pilih Transaksi Peminjaman
+                    <i class="fas fa-list mr-2 text-purple-600"></i>{{ session('locale') === 'en' ? 'Select Borrowing Transaction' : 'Pilih Transaksi Peminjaman' }}
                 </h2>
                 <select id="borrowing-select" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100" disabled>
-                    <option value="">-- Pilih Transaksi Aktif --</option>
+                    <option value="">{{ session('locale') === 'en' ? '-- Select Active Transaction --' : '-- Pilih Transaksi Aktif --' }}</option>
                 </select>
 
                 <div id="borrowing-details" class="hidden mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
                     <div class="flex justify-between">
-                        <span class="text-gray-600">Kode Transaksi:</span>
+                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Transaction Code:' : 'Kode Transaksi:' }}</span>
                         <span id="borrowing-code" class="font-semibold"></span>
                     </div>
                     <div class="flex justify-between mt-2">
-                        <span class="text-gray-600">Tanggal Pinjam:</span>
+                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Borrow Date:' : 'Tanggal Pinjam:' }}</span>
                         <span id="borrowing-date" class="font-semibold"></span>
                     </div>
                     <div class="flex justify-between mt-2">
-                        <span class="text-gray-600">Petugas:</span>
+                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Officer:' : 'Petugas:' }}</span>
                         <span id="borrowing-officer" class="font-semibold"></span>
                     </div>
                 </div>
 
                 <button type="button" id="next-step" class="mt-6 w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 disabled:opacity-60" disabled>
-                    <i class="fas fa-arrow-right mr-2"></i>Next
+                    <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'Next' : 'Lanjut' }}
                 </button>
             </div>
         </div>
@@ -82,21 +82,22 @@
         <div class="space-y-6">
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-user-check mr-2 text-blue-600"></i>Pengembalian Saat Ini
+                    <i class="fas fa-user-check mr-2 text-blue-600"></i>{{ session('locale') === 'en' ? 'Current Return' : 'Pengembalian Saat Ini' }}
                 </h2>
                 <div id="worker-info" class="hidden space-y-2 text-sm text-gray-700">
-                    <div><span class="text-gray-500">Nama:</span> <span id="worker-name" class="font-semibold">-</span></div>
+                    <div><span class="text-gray-500">{{ session('locale') === 'en' ? 'Name:' : 'Nama:' }}</span> <span id="worker-name" class="font-semibold">-</span></div>
                     <div><span class="text-gray-500">NIK:</span> <span id="worker-nik" class="font-semibold">-</span></div>
-                    <div><span class="text-gray-500">Email:</span> <span id="worker-email" class="font-semibold">-</span></div>
-                    <div><span class="text-gray-500">Telepon:</span> <span id="worker-phone" class="font-semibold">-</span></div>
+                    <div><span class="text-gray-500">{{ session('locale') === 'en' ? 'Email:' : 'Email:' }}</span> <span id="worker-email" class="font-semibold">-</span></div>
+                    <div><span class="text-gray-500">{{ session('locale') === 'en' ? 'Phone:' : 'Telepon:' }}</span> <span id="worker-phone" class="font-semibold">-</span></div>
                 </div>
-                <div id="worker-empty" class="text-sm text-gray-500">Silakan pilih pekerja terlebih dahulu.</div>
+                <div id="worker-empty" class="text-sm text-gray-500">{{ session('locale') === 'en' ? 'Please select a worker first.' : 'Silakan pilih pekerja terlebih dahulu.' }}</div>
             </div>
         </div>
     </div>
 </div>
 
 <script>
+    const isEnglish = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
     const workerSearch = document.getElementById('worker-search');
     const workerSearchBtn = document.getElementById('worker-search-btn');
     const cancelWorkerBtn = document.getElementById('cancel-worker');
@@ -108,7 +109,7 @@
 
     function renderWorkerResults(items) {
         if (!items.length) {
-            document.getElementById('worker-results').innerHTML = '<tr><td colspan="3" class="py-4 px-3 text-center text-gray-500">Tidak ada pekerja ditemukan.</td></tr>';
+            document.getElementById('worker-results').innerHTML = `<tr><td colspan="3" class="py-4 px-3 text-center text-gray-500">${isEnglish ? 'No workers found.' : 'Tidak ada pekerja ditemukan.'}</td></tr>`;
             return;
         }
         const html = items.map(worker => `
@@ -116,7 +117,7 @@
                 <td class="py-2 px-3 text-gray-700">${worker.name}</td>
                 <td class="py-2 px-3 text-gray-600">${worker.nik || '-'}</td>
                 <td class="py-2 px-3 text-right">
-                    <button type="button" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700" onclick='selectWorker(${worker.id}, ${JSON.stringify(worker.name)}, ${JSON.stringify(worker.nik || "-")}, ${JSON.stringify(worker.email || "-")}, ${JSON.stringify(worker.phone || "-")})'>Pilih</button>
+                    <button type="button" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700" onclick='selectWorker(${worker.id}, ${JSON.stringify(worker.name)}, ${JSON.stringify(worker.nik || "-")}, ${JSON.stringify(worker.email || "-")}, ${JSON.stringify(worker.phone || "-")})'>${isEnglish ? 'Select' : 'Pilih'}</button>
                 </td>
             </tr>
         `).join('');
@@ -165,7 +166,7 @@
                 renderWorkerPagination(paginator);
             })
             .catch(() => {
-                document.getElementById('worker-results').innerHTML = '<tr><td colspan="3" class="py-4 px-3 text-center text-red-500">Gagal memuat pekerja.</td></tr>';
+                document.getElementById('worker-results').innerHTML = `<tr><td colspan="3" class="py-4 px-3 text-center text-red-500">${isEnglish ? 'Failed to load workers.' : 'Gagal memuat pekerja.'}</td></tr>`;
             });
     }
 
@@ -181,7 +182,7 @@
         axios.get('/web-api/borrowings/active-by-user', { params: { user_id: id } })
             .then(res => {
                 activeBorrowings = res.data.data || [];
-                borrowingSelect.innerHTML = '<option value="">-- Pilih Transaksi Aktif --</option>';
+                borrowingSelect.innerHTML = `<option value="">${isEnglish ? '-- Select Active Transaction --' : '-- Pilih Transaksi Aktif --'}</option>`;
                 activeBorrowings.forEach(tx => {
                     const option = document.createElement('option');
                     option.value = tx.id;
@@ -196,10 +197,10 @@
             })
             .catch(() => {
                 borrowingSelect.disabled = true;
-                borrowingSelect.innerHTML = '<option value="">-- Pilih Transaksi Aktif --</option>';
+                borrowingSelect.innerHTML = `<option value="">${isEnglish ? '-- Select Active Transaction --' : '-- Pilih Transaksi Aktif --'}</option>`;
                 borrowingSelect.classList.add('bg-gray-100');
                 borrowingSelect.classList.remove('bg-white');
-                alert('Gagal memuat transaksi aktif pekerja.');
+                alert(isEnglish ? 'Failed to load active transactions.' : 'Gagal memuat transaksi aktif pekerja.');
             });
     }
 
@@ -208,7 +209,7 @@
         document.getElementById('worker-info').classList.add('hidden');
         document.getElementById('worker-empty').classList.remove('hidden');
         borrowingSelect.disabled = true;
-        borrowingSelect.innerHTML = '<option value="">-- Pilih Transaksi Aktif --</option>';
+        borrowingSelect.innerHTML = `<option value="">${isEnglish ? '-- Select Active Transaction --' : '-- Pilih Transaksi Aktif --'}</option>`;
         borrowingSelect.classList.add('bg-gray-100');
         borrowingSelect.classList.remove('bg-white');
         document.getElementById('borrowing-details').classList.add('hidden');
@@ -246,7 +247,7 @@
     nextStepButton.addEventListener('click', () => {
         const selectedId = borrowingSelect.value;
         if (!selectedId) {
-            alert('Silakan pilih transaksi peminjaman.');
+            alert(isEnglish ? 'Please select a borrowing transaction.' : 'Silakan pilih transaksi peminjaman.');
             return;
         }
         window.location.href = `/returns/create/items?borrowing_id=${encodeURIComponent(selectedId)}`;

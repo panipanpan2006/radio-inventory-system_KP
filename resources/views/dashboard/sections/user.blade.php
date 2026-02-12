@@ -62,6 +62,7 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const locale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
         axios.get('/web-api/dashboard')
             .then(response => {
                 const data = response.data.data || {};
@@ -73,7 +74,7 @@
                     const statusClass = eq.status === 'returned'
                         ? 'bg-green-100 text-green-800'
                         : 'bg-yellow-100 text-yellow-800';
-                    const dateText = eq.borrow_date ? new Date(eq.borrow_date).toLocaleString() : '-';
+                    const dateText = eq.borrow_date ? new Date(eq.borrow_date).toLocaleString(locale) : '-';
                     return `
                         <tr class="border-b border-gray-100 hover:bg-gray-50">
                             <td class="py-2 px-3 text-gray-900 font-medium">${eq.equipment_code || '-'}</td>

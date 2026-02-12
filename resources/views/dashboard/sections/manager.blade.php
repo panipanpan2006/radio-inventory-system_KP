@@ -50,12 +50,12 @@
         </h2>
         <div class="space-y-3 text-sm">
             <div class="flex justify-between">
-                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Active Users' : 'Pengguna Aktif' }}:</span>
-                <span class="font-semibold text-gray-900" id="active-users">{{ $dashboardData['active_users'] ?? 0 }}</span>
+                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Active Workers' : 'Pekerja Aktif' }}:</span>
+                <span class="font-semibold text-gray-900" id="active-workers">{{ $dashboardData['active_worker_borrowers'] ?? 0 }}</span>
             </div>
             <div class="flex justify-between border-t pt-3">
-                <span class="text-gray-600">{{ session('locale') === 'en' ? 'Inactive Users' : 'Pengguna Nonaktif' }}:</span>
-                <span class="font-semibold text-gray-900" id="inactive-users">{{ $dashboardData['inactive_users'] ?? 0 }}</span>
+                <span class="text-gray-600">{{ session('locale') === 'en' ? 'All Officers' : 'Jumlah Petugas' }}:</span>
+                <span class="font-semibold text-gray-900" id="active-officers">{{ $dashboardData['active_officers_online'] ?? 0 }}</span>
             </div>
             <div class="flex justify-between border-t pt-3">
                 <span class="text-gray-600">{{ session('locale') === 'en' ? 'Last Access' : 'Akses Terakhir' }}:</span>
@@ -82,13 +82,14 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const locale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
         const refreshIntervalMs = 30000;
         const renderDashboard = (data = {}) => {
             // Update system info
-            document.getElementById('active-users').textContent = data.active_users ?? 0;
-            document.getElementById('inactive-users').textContent = data.inactive_users ?? 0;
+            document.getElementById('active-workers').textContent = data.active_worker_borrowers ?? 0;
+            document.getElementById('active-officers').textContent = data.active_officers_online ?? 0;
             const lastAccess = data.last_admin_access_at
-                ? new Date(data.last_admin_access_at).toLocaleString()
+                ? new Date(data.last_admin_access_at).toLocaleString(locale)
                 : '-';
             document.getElementById('last-access').textContent = lastAccess;
             document.getElementById('damaged-equipment').textContent = data.damaged_equipment ?? 0;
@@ -96,10 +97,10 @@
             // Update today borrowings
             const borrowingsHtml = (data.today_borrowings || []).map(b => {
                 const borrowDate = b.borrow_date ? new Date(b.borrow_date) : null;
-                const dateText = borrowDate ? borrowDate.toLocaleDateString() : '-';
+                const dateText = borrowDate ? borrowDate.toLocaleDateString(locale) : '-';
                 const timeText = b.borrow_time
                     ? String(b.borrow_time).slice(0, 8)
-                    : (borrowDate ? borrowDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-');
+                    : (borrowDate ? borrowDate.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-');
 
                 return `
                     <tr class="border-b border-gray-100 hover:bg-gray-50">

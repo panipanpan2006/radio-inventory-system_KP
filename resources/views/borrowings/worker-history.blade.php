@@ -47,10 +47,11 @@
 </div>
 
 <script>
+    const historyLocale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
     function formatDateTime(value) {
         if (!value) return '-';
         const date = new Date(value);
-        return date.toLocaleString();
+        return date.toLocaleString(historyLocale);
     }
 
     function renderHistory(items) {

@@ -1,24 +1,24 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Pengembalian</title>
+    <title>{{ app()->getLocale() === 'en' ? 'Return Report' : 'Laporan Pengembalian' }}</title>
 </head>
 <body style="font-family: Arial, sans-serif; color: #111827;">
-    <h2>Laporan Pengembalian Alat</h2>
-    <p><strong>Status:</strong> {{ strtoupper($condition ?? '-') }}</p>
-    <p><strong>Kode Transaksi:</strong> {{ $transaction->transaction_code ?? '-' }}</p>
-    <p><strong>Pekerja:</strong> {{ $transaction->borrowingTransaction?->borrower?->name ?? '-' }}</p>
-    <p><strong>Petugas:</strong> {{ $transaction->receiverOfficer?->name ?? '-' }}</p>
+    <h2>{{ app()->getLocale() === 'en' ? 'Equipment Return Report' : 'Laporan Pengembalian Alat' }}</h2>
+    <p><strong>{{ app()->getLocale() === 'en' ? 'Status' : 'Status' }}:</strong> {{ strtoupper($condition ?? '-') }}</p>
+    <p><strong>{{ app()->getLocale() === 'en' ? 'Transaction Code' : 'Kode Transaksi' }}:</strong> {{ $transaction->transaction_code ?? '-' }}</p>
+    <p><strong>{{ app()->getLocale() === 'en' ? 'Worker' : 'Pekerja' }}:</strong> {{ $transaction->borrowingTransaction?->borrower?->name ?? '-' }}</p>
+    <p><strong>{{ app()->getLocale() === 'en' ? 'Officer' : 'Petugas' }}:</strong> {{ $transaction->receiverOfficer?->name ?? '-' }}</p>
 
     <hr>
 
-    <p><strong>Kode Alat:</strong> {{ $detail?->equipment?->code ?? '-' }}</p>
-    <p><strong>Nama Alat:</strong> {{ $detail?->equipment?->name ?? '-' }}</p>
-    <p><strong>Tipe Alat:</strong> {{ $detail?->equipment?->type?->name ?? '-' }}</p>
-    <p><strong>Keterangan:</strong> {{ $detail?->damage_description ?? '-' }}</p>
+    <p><strong>{{ app()->getLocale() === 'en' ? 'Equipment Code' : 'Kode Alat' }}:</strong> {{ $detail?->equipment?->code ?? '-' }}</p>
+    <p><strong>{{ app()->getLocale() === 'en' ? 'Equipment Name' : 'Nama Alat' }}:</strong> {{ $detail?->equipment?->name ?? '-' }}</p>
+    <p><strong>{{ app()->getLocale() === 'en' ? 'Equipment Type' : 'Tipe Alat' }}:</strong> {{ $detail?->equipment?->type?->name ?? '-' }}</p>
+    <p><strong>{{ app()->getLocale() === 'en' ? 'Notes' : 'Keterangan' }}:</strong> {{ $detail?->damage_description ?? '-' }}</p>
 
-    <p>Silakan cek lampiran jika tersedia.</p>
+    <p>{{ app()->getLocale() === 'en' ? 'Please check the attachment if available.' : 'Silakan cek lampiran jika tersedia.' }}</p>
 </body>
 </html>

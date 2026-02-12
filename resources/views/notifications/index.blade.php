@@ -23,11 +23,12 @@
     const perPage = 10;
     let currentPage = 1;
     let allNotifications = [];
+    const notificationLocale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
 
     function formatDateTime(value) {
         if (!value) return '-';
         const date = new Date(value);
-        return date.toLocaleString();
+        return date.toLocaleString(notificationLocale);
     }
 
     function renderNotifications(items) {

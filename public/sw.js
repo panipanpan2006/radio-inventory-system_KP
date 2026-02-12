@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rim-cache-v1';
+const CACHE_NAME = 'rim-cache-v2';
 const OFFLINE_URL = '/offline.html';
 
 const CORE_ASSETS = [
@@ -26,6 +26,16 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+
+  // Don't cache cross-origin requests (CDNs, external assets)
+  if (url.origin !== self.location.origin) return;
+
+  // Never cache API/AJAX calls (session-auth JSON) to avoid stale/blocked data
+  if (url.pathname.startsWith('/web-api/') || url.pathname.startsWith('/api/')) {
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)

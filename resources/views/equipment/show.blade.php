@@ -118,12 +118,19 @@
             <div class="mb-4">
                 <div class="w-full h-56 bg-gray-50 border border-gray-200 rounded-lg overflow-hidden flex items-center justify-center">
                     @if($equipmentImageUrl)
-                        <button type="button" class="w-full h-full group relative" onclick="openImageModal('{{ $equipmentImageUrl }}', '{{ $equipment->name }}')">
+                        <a
+                            href="{{ $equipmentImageUrl }}"
+                            id="equipment-image-trigger"
+                            class="w-full h-full group relative cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            data-image-src="{{ $equipmentImageUrl }}"
+                            data-image-name="{{ e($equipment->name) }}"
+                            aria-label="Lihat foto {{ $equipment->name }}"
+                        >
                             <img src="{{ $equipmentImageUrl }}" alt="{{ $equipment->name }}" class="w-full h-full object-cover">
                             <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition flex items-center justify-center">
                                 <span class="opacity-0 group-hover:opacity-100 text-white text-xs font-medium bg-black/60 px-3 py-1 rounded">Klik untuk memperbesar</span>
                             </div>
-                        </button>
+                        </a>
                     @else
                         <div class="text-center text-gray-400">
                             <i class="fas fa-image text-3xl mb-2"></i>
@@ -176,7 +183,7 @@
     @if($equipmentImageUrl)
         <div id="image-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
             <div class="relative max-w-3xl w-full mx-4">
-                <button type="button" class="absolute -top-10 right-0 text-white text-2xl" onclick="closeImageModal()">
+                <button type="button" id="image-modal-close" class="absolute -top-10 right-0 text-white text-2xl" aria-label="Tutup">
                     <i class="fas fa-times"></i>
                 </button>
                 <img id="image-modal-src" src="" alt="" class="w-full max-h-[80vh] object-contain rounded-lg shadow-lg bg-white">
@@ -201,38 +208,187 @@
                     </tr>
                 </thead>
                 <tbody id="borrowing-history" class="divide-y divide-gray-200">
-                    <tr>
-                        <td colspan="5" class="py-4 px-3 text-center text-gray-500">
-                            <i class="fas fa-spinner fa-spin mr-2"></i>Memuat...
-                        </td>
-                    </tr>
+                    @php
+                        $initialHistory = $initialHistory ?? [];
+                    @endphp
+                    @if(!empty($initialHistory))
+                        @foreach($initialHistory as $h)
+                            <tr class="hover:bg-gray-50">
+                                <td class="py-2 px-3 text-gray-900">{{ $h['borrower_name'] ?? '-' }}</td>
+                                <td class="py-2 px-3 text-gray-600">{{ $h['officer_name'] ?? '-' }}</td>
+                                <td class="py-2 px-3 text-gray-600">{{ $h['borrowed_date'] ?? '-' }}</td>
+                                <td class="py-2 px-3 text-gray-600">{{ $h['returned_date'] ?? '-' }}</td>
+                                <td class="py-2 px-3 text-gray-600">{{ $h['returned_condition'] ?? '-' }}</td>
+                            </tr>
+                        @endforeach
+                    @else
+                        <tr>
+                            <td colspan="5" class="py-4 px-3 text-center text-gray-500">
+                                <i class="fas fa-spinner fa-spin mr-2"></i>Memuat...
+                            </td>
+                        </tr>
+                    @endif
                 </tbody>
             </table>
         </div>
+        <div id="borrowing-pagination" class="flex items-center justify-between mt-4 text-sm text-gray-600"></div>
     </div>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Load borrowing history
-            axios.get(`{{ route('api.equipment.borrowing-history', $equipment->id) }}`)
-                .then(response => {
-                    const history = response.data.data || [];
-                    const html = history.map(h => `
-                        <tr class="hover:bg-gray-50">
-                            <td class="py-2 px-3 text-gray-900">${h.borrower_name ?? '-'}</td>
-                            <td class="py-2 px-3 text-gray-600">${h.officer_name ?? '-'}</td>
-                            <td class="py-2 px-3 text-gray-600">${h.borrowed_date ?? '-'}</td>
-                            <td class="py-2 px-3 text-gray-600">${h.returned_date ?? '-'}</td>
-                            <td class="py-2 px-3 text-gray-600">${h.returned_condition ?? '-'}</td>
-                        </tr>
-                    `).join('');
-                    document.getElementById('borrowing-history').innerHTML = html ||
-                        '<tr><td colspan="5" class="py-4 px-3 text-center text-gray-500">Belum ada riwayat peminjaman</td></tr>';
-                })
-                .catch(error => {
-                    console.error('Failed to load history:', error);
-                    document.getElementById('borrowing-history').innerHTML =
-                        '<tr><td colspan="5" class="py-4 px-3 text-center text-red-500">Gagal memuat riwayat peminjaman</td></tr>';
+            const historyUrl = `{{ route('api.equipment.borrowing-history', $equipment->id) }}`;
+            const historyBody = document.getElementById('borrowing-history');
+            const paginationContainer = document.getElementById('borrowing-pagination');
+            const imageTrigger = document.getElementById('equipment-image-trigger');
+            const imageModal = document.getElementById('image-modal');
+            const imageModalClose = document.getElementById('image-modal-close');
+            const labels = {
+                previous: {{ session('locale') === 'en' ? "'Previous'" : "'Sebelumnya'" }},
+                next: {{ session('locale') === 'en' ? "'Next'" : "'Berikutnya'" }},
+                page: {{ session('locale') === 'en' ? "'Page'" : "'Halaman'" }},
+                of: {{ session('locale') === 'en' ? "'of'" : "'dari'" }},
+                showing: {{ session('locale') === 'en' ? "'Showing'" : "'Menampilkan'" }},
+                data: {{ session('locale') === 'en' ? "'data'" : "'data'" }}
+            };
+
+            const renderRows = (history) => {
+                const html = history.map(h => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="py-2 px-3 text-gray-900">${h.borrower_name ?? '-'}</td>
+                        <td class="py-2 px-3 text-gray-600">${h.officer_name ?? '-'}</td>
+                        <td class="py-2 px-3 text-gray-600">${h.borrowed_date ?? '-'}</td>
+                        <td class="py-2 px-3 text-gray-600">${h.returned_date ?? '-'}</td>
+                        <td class="py-2 px-3 text-gray-600">${h.returned_condition ?? '-'}</td>
+                    </tr>
+                `).join('');
+                historyBody.innerHTML = html ||
+                    '<tr><td colspan="5" class="py-4 px-3 text-center text-gray-500">Belum ada riwayat peminjaman</td></tr>';
+            };
+
+            const renderPagination = (pagination) => {
+                if (!pagination || pagination.last_page <= 1) {
+                    paginationContainer.innerHTML = '';
+                    return;
+                }
+
+                const prevDisabled = pagination.current_page <= 1;
+                const nextDisabled = pagination.current_page >= pagination.last_page;
+
+                paginationContainer.innerHTML = `
+                    <div>${labels.showing} ${pagination.from ?? 0} - ${pagination.to ?? 0} ${labels.of} ${pagination.total ?? 0} ${labels.data}</div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" class="px-3 py-1 rounded border ${prevDisabled ? 'text-gray-400 border-gray-200' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}" data-page="${pagination.current_page - 1}" ${prevDisabled ? 'disabled' : ''}>
+                            ${labels.previous}
+                        </button>
+                        <span>${labels.page} ${pagination.current_page} / ${pagination.last_page}</span>
+                        <button type="button" class="px-3 py-1 rounded border ${nextDisabled ? 'text-gray-400 border-gray-200' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}" data-page="${pagination.current_page + 1}" ${nextDisabled ? 'disabled' : ''}>
+                            ${labels.next}
+                        </button>
+                    </div>
+                `;
+
+                paginationContainer.querySelectorAll('button[data-page]').forEach((button) => {
+                    button.addEventListener('click', () => {
+                        const nextPage = Number(button.dataset.page);
+                        if (!Number.isNaN(nextPage)) {
+                            loadHistory(nextPage);
+                        }
+                    });
                 });
+            };
+
+            const loadHistory = (page = 1) => {
+                historyBody.innerHTML = '<tr><td colspan="5" class="py-4 px-3 text-center text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>Memuat...</td></tr>';
+                httpGetJson(historyUrl, { page }, 15000)
+                    .then((response) => {
+                        const history = response?.data || [];
+                        renderRows(history);
+                        renderPagination(response?.pagination);
+                    })
+                    .catch((error) => {
+                        console.error('Failed to load history:', error);
+                        historyBody.innerHTML =
+                            '<tr><td colspan="5" class="py-4 px-3 text-center text-red-500">Gagal memuat riwayat peminjaman</td></tr>';
+                        paginationContainer.innerHTML = '';
+                    });
+            };
+
+            function httpGetJson(url, params = {}, timeoutMs = 15000) {
+                const query = new URLSearchParams();
+                Object.entries(params || {}).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null && value !== '') {
+                        query.set(key, String(value));
+                    }
+                });
+                const fullUrl = query.toString() ? `${url}?${query.toString()}` : url;
+
+                if (window.axios) {
+                    return axios.get(url, { params }).then((res) => res.data);
+                }
+
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+                return fetch(fullUrl, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' },
+                    signal: controller.signal,
+                })
+                    .then(async (res) => {
+                        if (!res.ok) {
+                            const bodyText = await res.text().catch(() => '');
+                            throw new Error(`HTTP ${res.status} ${res.statusText} ${bodyText}`);
+                        }
+                        return res.json();
+                    })
+                    .finally(() => clearTimeout(timeoutId));
+            }
+
+            if (imageTrigger) {
+                imageTrigger.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    const src = imageTrigger.dataset.imageSrc || '';
+                    const name = imageTrigger.dataset.imageName || '';
+                    openImageModal(src, name);
+                });
+
+                imageTrigger.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        const src = imageTrigger.dataset.imageSrc || '';
+                        const name = imageTrigger.dataset.imageName || '';
+                        openImageModal(src, name);
+                    }
+                });
+            }
+
+            if (imageModalClose) {
+                imageModalClose.addEventListener('click', closeImageModal);
+            }
+
+            if (imageModal) {
+                imageModal.addEventListener('click', (event) => {
+                    if (event.target === imageModal) {
+                        closeImageModal();
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    closeImageModal();
+                }
+            });
+
+            const initialHistory = @json($initialHistory ?? []);
+            const initialPagination = @json($initialPagination ?? null);
+
+            if (Array.isArray(initialHistory) && initialHistory.length) {
+                renderRows(initialHistory);
+                renderPagination(initialPagination);
+            } else {
+                loadHistory();
+            }
         });
 
         function openImageModal(src, alt) {

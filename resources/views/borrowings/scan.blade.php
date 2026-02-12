@@ -6,33 +6,33 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-qrcode mr-3 text-blue-600"></i>Peminjaman dengan Scan QR
+            <i class="fas fa-qrcode mr-3 text-blue-600"></i>{{ session('locale') === 'en' ? 'Borrowing via QR Scan' : 'Peminjaman dengan Scan QR' }}
         </h1>
-        <p class="text-gray-600 mt-2">Tambah alat, scan QR pekerja, lalu simpan peminjaman.</p>
+        <p class="text-gray-600 mt-2">{{ session('locale') === 'en' ? 'Add equipment, scan worker QR, then save borrowing.' : 'Tambah alat, scan QR pekerja, lalu simpan peminjaman.' }}</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         <div class="lg:col-span-2 space-y-6">
             <div class="bg-white rounded-lg shadow p-6 h-full">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-search mr-2 text-blue-600"></i>Cari Alat
+                    <i class="fas fa-search mr-2 text-blue-600"></i>{{ session('locale') === 'en' ? 'Search Equipment' : 'Cari Alat' }}
                 </h2>
                 <div class="flex gap-3">
-                    <input id="equipment-search" type="text" placeholder="Kode, nama, tipe, status..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg">
+                    <input id="equipment-search" type="text" placeholder="{{ session('locale') === 'en' ? 'Code, name, type, status...' : 'Kode, nama, tipe, status...' }}" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg">
                 </div>
                 <div class="mt-4 overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead class="border-b border-gray-200 text-gray-600">
                             <tr>
-                                <th class="text-left py-2 px-3">Kode Alat</th>
-                                <th class="text-left py-2 px-3">Nama Alat</th>
-                                <th class="text-left py-2 px-3">Tipe Alat</th>
-                                <th class="text-left py-2 px-3">Status Alat</th>
-                                <th class="text-left py-2 px-3">Aksi</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Code' : 'Kode Alat' }}</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Name' : 'Nama Alat' }}</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Type' : 'Tipe Alat' }}</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Status' : 'Status Alat' }}</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Action' : 'Aksi' }}</th>
                             </tr>
                         </thead>
                         <tbody id="equipment-results">
-                            <tr><td colspan="5" class="py-4 px-3 text-center text-gray-500">Gunakan pencarian untuk menampilkan alat.</td></tr>
+                            <tr><td colspan="5" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'Use search to display equipment.' : 'Gunakan pencarian untuk menampilkan alat.' }}</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -44,12 +44,12 @@
             <div class="bg-white rounded-lg shadow p-6 flex flex-col h-full max-h-[640px] overflow-hidden">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-lg font-semibold text-gray-900">
-                        <i class="fas fa-list mr-2 text-green-600"></i>Peminjaman Saat Ini
+                        <i class="fas fa-list mr-2 text-green-600"></i>{{ session('locale') === 'en' ? 'Current Borrowing' : 'Peminjaman Saat Ini' }}
                     </h2>
-                    <span class="text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-700 font-semibold">Alat</span>
+                    <span class="text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-700 font-semibold">{{ session('locale') === 'en' ? 'Equipment' : 'Alat' }}</span>
                 </div>
                 <div class="text-xs text-gray-500 mb-3" id="worker-info">
-                    <span>Nama: <span id="worker-name" class="font-semibold text-gray-700">-</span></span>
+                    <span>{{ session('locale') === 'en' ? 'Name:' : 'Nama:' }} <span id="worker-name" class="font-semibold text-gray-700">-</span></span>
                     <span class="ml-4">NIK: <span id="worker-nik" class="font-semibold text-gray-700">-</span></span>
                 </div>
                 <div id="selected-equipment" class="text-sm text-gray-600 flex-1 overflow-y-auto pr-1"></div>
@@ -59,11 +59,11 @@
                             <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
                                 <i class="fas fa-check text-xs"></i>
                             </span>
-                            Simpan
+                            {{ session('locale') === 'en' ? 'Save' : 'Simpan' }}
                         </span>
                     </button>
                     <button type="button" id="start-scan" class="w-full inline-flex items-center justify-center bg-gray-200/70 text-gray-700 py-3 rounded-lg hover:bg-gray-200">
-                        <i class="fas fa-camera mr-2"></i><span id="scan-label">Scan QR Pekerja</span>
+                        <i class="fas fa-camera mr-2"></i><span id="scan-label">{{ session('locale') === 'en' ? 'Scan Worker QR' : 'Scan QR Pekerja' }}</span>
                     </button>
                 </div>
                 <div id="qr-reader" class="mt-4 w-full rounded-lg border border-dashed border-gray-300 p-4"></div>
@@ -75,6 +75,7 @@
 
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script>
+    const isEnglish = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
     const selectedEquipment = new Map();
     let borrowScanner = null;
     let workerData = null;
@@ -83,7 +84,7 @@
 
     function renderEquipmentResults(items) {
         if (!items.length) {
-            document.getElementById('equipment-results').innerHTML = '<tr><td colspan="5" class="py-4 px-3 text-center text-gray-500">Tidak ada alat ditemukan.</td></tr>';
+            document.getElementById('equipment-results').innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-gray-500">${isEnglish ? 'No equipment found.' : 'Tidak ada alat ditemukan.'}</td></tr>`;
             return;
         }
         const html = items.map(eq => `
@@ -93,7 +94,7 @@
                 <td class="py-2 px-3 text-gray-600">${eq.type?.name || '-'}</td>
                 <td class="py-2 px-3 text-gray-600">${eq.status?.status_name || '-'}</td>
                 <td class="py-2 px-3">
-                    <button type="button" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700" onclick='addEquipment(${eq.id}, ${JSON.stringify(eq.code)}, ${JSON.stringify(eq.name)}, ${JSON.stringify(eq.type?.name || "-")})'>+ Add</button>
+                    <button type="button" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700" onclick='addEquipment(${eq.id}, ${JSON.stringify(eq.code)}, ${JSON.stringify(eq.name)}, ${JSON.stringify(eq.type?.name || "-")})'>${isEnglish ? '+ Add' : '+ Tambah'}</button>
                 </td>
             </tr>
         `).join('');
@@ -142,7 +143,7 @@
                 renderEquipmentPagination(paginator);
             })
             .catch(() => {
-                document.getElementById('equipment-results').innerHTML = '<tr><td colspan="5" class="py-4 px-3 text-center text-red-500">Gagal memuat alat.</td></tr>';
+                document.getElementById('equipment-results').innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-red-500">${isEnglish ? 'Failed to load equipment.' : 'Gagal memuat alat.'}</td></tr>`;
             });
     }
 
@@ -160,7 +161,7 @@
     function renderSelectedEquipment() {
         const container = document.getElementById('selected-equipment');
         if (selectedEquipment.size === 0) {
-            container.textContent = 'Belum ada alat dipilih.';
+            container.textContent = isEnglish ? 'No equipment selected.' : 'Belum ada alat dipilih.';
         } else {
             container.innerHTML = Array.from(selectedEquipment.values()).map(eq => `
                 <div class="flex items-center justify-between border-b border-gray-200/50 py-2">
@@ -168,7 +169,7 @@
                         <div class="font-medium text-gray-900">${eq.code}</div>
                         <div class="text-xs text-gray-500">${eq.name} • ${eq.type}</div>
                     </div>
-                    <button type="button" class="w-7 h-7 border border-gray-200 rounded-md text-red-600 text-sm hover:bg-white hover:border-gray-300" onclick="removeEquipment(${eq.id})">X</button>
+                    <button type="button" class="w-7 h-7 border border-gray-200 rounded-md text-red-600 text-sm hover:bg-white hover:border-gray-300" onclick="removeEquipment(${eq.id})">${isEnglish ? 'Remove' : 'Hapus'}</button>
                 </div>
             `).join('');
         }
@@ -197,14 +198,14 @@
         if (scanning) {
             if (borrowScanner) borrowScanner.stop();
             scanning = false;
-            document.getElementById('scan-label').textContent = 'Scan QR Pekerja';
+            document.getElementById('scan-label').textContent = isEnglish ? 'Scan Worker QR' : 'Scan QR Pekerja';
             return;
         }
         if (!borrowScanner) {
             borrowScanner = new Html5Qrcode('qr-reader');
         }
         scanning = true;
-        document.getElementById('scan-label').textContent = 'Stop Scanning';
+        document.getElementById('scan-label').textContent = isEnglish ? 'Stop Scanning' : 'Stop Scan';
         borrowScanner.start(
             { facingMode: 'environment' },
             { fps: 10, qrbox: getQrBoxSize() },
@@ -222,11 +223,11 @@
     function onBorrowScanSuccess(decodedText) {
         if (borrowScanner) borrowScanner.stop();
         scanning = false;
-        document.getElementById('scan-label').textContent = 'Scan QR Pekerja';
+        document.getElementById('scan-label').textContent = isEnglish ? 'Scan Worker QR' : 'Scan QR Pekerja';
         const nik = parseWorkerQr(decodedText);
         const now = Date.now();
         if (!nik) {
-            alert('Format QR tidak valid.');
+            alert(isEnglish ? 'Invalid QR format.' : 'Format QR tidak valid.');
             return;
         }
         if (nik === lastScanValue && (now - lastScanAt) < 10000) {
@@ -238,7 +239,7 @@
             .then(res => {
                 const user = res.data.data;
                 if (!user.is_active || user.role.name !== 'Pekerja') {
-                    alert('QR bukan milik pekerja aktif.');
+                    alert(isEnglish ? 'QR does not belong to an active worker.' : 'QR bukan milik pekerja aktif.');
                     return;
                 }
                 workerData = user;
@@ -246,7 +247,7 @@
                 document.getElementById('worker-nik').textContent = user.nik;
                 toggleSave();
             })
-            .catch(() => alert('Gagal membaca QR pekerja.'));
+                .catch(() => alert(isEnglish ? 'Failed to read worker QR.' : 'Gagal membaca QR pekerja.'));
     }
 
     document.getElementById('save-borrowing').addEventListener('click', () => {

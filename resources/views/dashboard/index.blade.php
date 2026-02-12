@@ -24,7 +24,7 @@
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">Dipinjam Sekarang</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Currently Borrowed' : 'Dipinjam Sekarang' }}</p>
                         <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-current-borrowed">{{ $workerSummary['current_borrowed_count'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -35,7 +35,7 @@
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">Total Peminjaman (Bulan ini)</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Total Borrowings (This Month)' : 'Total Peminjaman (Bulan ini)' }}</p>
                         <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-monthly-borrowings">{{ $workerSummary['monthly_borrowings'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
@@ -46,7 +46,7 @@
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">Kerusakan</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Damages' : 'Kerusakan' }}</p>
                         <p class="text-3xl font-bold text-gray-900 mt-1" id="worker-damage-count">{{ $workerSummary['damage_count'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
@@ -60,7 +60,7 @@
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">Peminjaman Hari Ini</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowings Today' : 'Peminjaman Hari Ini' }}</p>
                         <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowings-today">{{ $officerSummary['borrowings_today'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -71,7 +71,7 @@
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">Pengembalian Hari Ini</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Returns Today' : 'Pengembalian Hari Ini' }}</p>
                         <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-returns-today">{{ $officerSummary['returns_today'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
@@ -82,7 +82,7 @@
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">Alat Rusak</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Damaged Equipment' : 'Alat Rusak' }}</p>
                         <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-damaged">{{ $officerSummary['damaged_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
@@ -93,7 +93,7 @@
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">Alat Maintenance</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Equipment Maintenance' : 'Alat Maintenance' }}</p>
                         <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-maintenance">{{ $officerSummary['maintenance_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">

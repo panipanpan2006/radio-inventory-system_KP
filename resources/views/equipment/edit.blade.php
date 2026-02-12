@@ -1,15 +1,15 @@
 @extends('app')
 
-@section('title', 'Edit Alat - Radio Inventory')
+@section('title', session('locale') === 'en' ? 'Edit Equipment - Radio Inventory' : 'Edit Alat - Radio Inventory')
 
 @section('content')
 <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Header -->
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-edit mr-3 text-blue-600"></i>Edit Alat
+            <i class="fas fa-edit mr-3 text-blue-600"></i>{{ session('locale') === 'en' ? 'Edit Equipment' : 'Edit Alat' }}
         </h1>
-        <p class="text-gray-600 mt-2">Perbarui informasi alat</p>
+        <p class="text-gray-600 mt-2">{{ session('locale') === 'en' ? 'Update equipment information' : 'Perbarui informasi alat' }}</p>
     </div>
 
     <!-- Form Card -->
@@ -21,7 +21,7 @@
             <!-- Equipment Code -->
             <div>
                 <label for="code" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-barcode mr-2"></i>Kode Alat *
+                    <i class="fas fa-barcode mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Code' : 'Kode Alat' }} *
                 </label>
                 <input
                     type="text"
@@ -39,7 +39,7 @@
             <!-- Equipment Name -->
             <div>
                 <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-microphone mr-2"></i>Nama Alat *
+                    <i class="fas fa-microphone mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Name' : 'Nama Alat' }} *
                 </label>
                 <input
                     type="text"
@@ -57,7 +57,7 @@
             <!-- Equipment Type -->
             <div>
                 <label for="type_id" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-tag mr-2"></i>Tipe Alat *
+                    <i class="fas fa-tag mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Type' : 'Tipe Alat' }} *
                 </label>
                 <select
                     id="type_id"
@@ -76,7 +76,7 @@
             <!-- Serial Number -->
             <div>
                 <label for="serial_number" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-hashtag mr-2"></i>Serial Number
+                    <i class="fas fa-hashtag mr-2"></i>{{ session('locale') === 'en' ? 'Serial Number' : 'Serial Number' }}
                 </label>
                 <input
                     type="text"
@@ -91,7 +91,7 @@
                 <!-- Purchase Date -->
                 <div>
                     <label for="purchase_date" class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-calendar mr-2"></i>Tanggal Pembelian
+                        <i class="fas fa-calendar mr-2"></i>{{ session('locale') === 'en' ? 'Purchase Date' : 'Tanggal Pembelian' }}
                     </label>
                     <input
                         type="date"
@@ -105,7 +105,7 @@
                 <!-- Warranty End -->
                 <div>
                     <label for="warranty_end" class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-shield-alt mr-2"></i>Garansi Berakhir
+                        <i class="fas fa-shield-alt mr-2"></i>{{ session('locale') === 'en' ? 'Warranty End' : 'Garansi Berakhir' }}
                     </label>
                     <input
                         type="date"
@@ -120,7 +120,7 @@
             <!-- Location -->
             <div>
                 <label for="location" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-map-marker-alt mr-2"></i>Lokasi
+                    <i class="fas fa-map-marker-alt mr-2"></i>{{ session('locale') === 'en' ? 'Location' : 'Lokasi' }}
                 </label>
                 <input
                     type="text"
@@ -134,7 +134,7 @@
             <!-- Status -->
             <div>
                 <label for="status_id" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-circle mr-2"></i>Status Alat
+                    <i class="fas fa-circle mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Status' : 'Status Alat' }}
                 </label>
                 <select
                     id="status_id"
@@ -153,7 +153,7 @@
             <!-- Description -->
             <div>
                 <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-align-left mr-2"></i>Deskripsi Alat
+                    <i class="fas fa-align-left mr-2"></i>{{ session('locale') === 'en' ? 'Description' : 'Deskripsi Alat' }}
                 </label>
                 <textarea
                     id="description"
@@ -166,7 +166,7 @@
             <!-- Equipment Image -->
             <div>
                 <label for="image" class="block text-sm font-medium text-gray-700 mb-2">
-                    <i class="fas fa-image mr-2"></i>Foto Alat
+                    <i class="fas fa-image mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Photo' : 'Foto Alat' }}
                 </label>
                 <input type="hidden" name="remove_image" id="remove_image" value="0">
                 @if($equipment->image_path)
@@ -175,8 +175,8 @@
                     </div>
                 @endif
                 <label class="w-full border border-gray-300 rounded-lg overflow-hidden flex items-center bg-white @error('image') border-red-500 @enderror">
-                    <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">Choose File</span>
-                    <span id="equipment-image-filename" class="px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">No file chosen</span>
+                    <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">{{ session('locale') === 'en' ? 'Choose File' : 'Pilih File' }}</span>
+                    <span id="equipment-image-filename" class="px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">{{ session('locale') === 'en' ? 'No file chosen' : 'Belum ada file dipilih' }}</span>
                     <input
                         type="file"
                         id="image"
@@ -185,15 +185,15 @@
                         class="hidden"
                     >
                 </label>
-                <p class="mt-1 text-xs text-gray-500">Maksimal 1 MB (File yang didukung .jpg/.jpeg, .png)</p>
+                <p class="mt-1 text-xs text-gray-500">{{ session('locale') === 'en' ? 'Max size 1 MB (Supported: .jpg/.jpeg, .png)' : 'Maksimal 1 MB (File yang didukung .jpg/.jpeg, .png)' }}</p>
                 @if($equipment->image_path)
                     <div class="mt-3">
                         <button
                             type="button"
                             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition"
-                            onclick="if (confirm('Hapus foto ini?')) { document.getElementById('remove_image').value = '1'; document.getElementById('equipment-edit-form').submit(); }"
+                            onclick="if (confirm('{{ session('locale') === 'en' ? 'Delete this photo?' : 'Hapus foto ini?' }}')) { document.getElementById('remove_image').value = '1'; document.getElementById('equipment-edit-form').submit(); }"
                         >
-                            <i class="fas fa-trash"></i>Hapus Foto
+                            <i class="fas fa-trash"></i>{{ session('locale') === 'en' ? 'Delete Photo' : 'Hapus Foto' }}
                         </button>
                     </div>
                 @endif
@@ -208,10 +208,10 @@
                     type="submit"
                     class="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-medium flex items-center justify-center gap-2"
                 >
-                    <i class="fas fa-save"></i>Simpan Perubahan
+                    <i class="fas fa-save"></i>{{ session('locale') === 'en' ? 'Save Changes' : 'Simpan Perubahan' }}
                 </button>
                 <a href="{{ route('equipment.show', $equipment->id) }}" class="flex-1 border border-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-50 transition font-medium flex items-center justify-center gap-2">
-                    <i class="fas fa-arrow-left"></i>Kembali
+                    <i class="fas fa-arrow-left"></i>{{ session('locale') === 'en' ? 'Back' : 'Kembali' }}
                 </a>
             </div>
         </form>
@@ -221,10 +221,11 @@
 <script>
     const equipmentImageInput = document.getElementById('image');
     const equipmentImageFilename = document.getElementById('equipment-image-filename');
+    const equipmentDefaultFilename = "{{ session('locale') === 'en' ? 'No file chosen' : 'Belum ada file dipilih' }}";
     if (equipmentImageInput && equipmentImageFilename) {
         equipmentImageInput.addEventListener('change', (event) => {
             const file = event.target.files && event.target.files[0];
-            equipmentImageFilename.textContent = file ? file.name : 'No file chosen';
+            equipmentImageFilename.textContent = file ? file.name : equipmentDefaultFilename;
         });
     }
 </script>

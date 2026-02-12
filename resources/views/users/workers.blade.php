@@ -29,7 +29,7 @@
                 <option value="all">{{ session('locale') === 'en' ? 'All' : 'Semua' }}</option>
             </select>
             <button onclick="filterWorkers()" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105">
-                <i class="fas fa-search mr-2"></i>Filter
+                <i class="fas fa-search mr-2"></i>{{ session('locale') === 'en' ? 'Filter' : 'Saring' }}
             </button>
         </div>
     </div>
@@ -112,7 +112,7 @@
             updatePagination(data);
         })
         .catch(() => {
-            document.getElementById('workers-table').innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-red-500">Failed to load workers</td></tr>';
+            document.getElementById('workers-table').innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-red-500">{{ session('locale') === 'en' ? 'Failed to load workers' : 'Gagal memuat pekerja' }}</td></tr>';
         });
     }
 

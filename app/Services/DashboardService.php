@@ -59,10 +59,30 @@ class DashboardService{
             $lastAdminAccessAt = $latestAdminUpdated ? $latestAdminUpdated->toIso8601String() : null;
         }
 
+        $activeWorkerBorrowers = BorrowingTransaction::where('status', 'borrowed')
+            ->whereHas('borrower.role', fn($q) => $q->where('name', 'Pekerja'))
+            ->distinct('borrower_id')
+            ->count('borrower_id');
+
+        $activeOfficersOnline = 0;
+        if ($hasLastActivity) {
+            $cutoff = Carbon::now()->subMinutes(15)->timestamp;
+            $activeOfficersOnline = User::whereHas('role', fn($q) => $q->where('name', 'Petugas'))
+                ->whereNotNull('last_activity')
+                ->where('last_activity', '>=', $cutoff)
+                ->count();
+        } else {
+            $activeOfficersOnline = User::whereHas('role', fn($q) => $q->where('name', 'Petugas'))
+                ->where('is_active', true)
+                ->count();
+        }
+
         return [
             'users' => User::count(),
             'active_users' => User::where('is_active', true)->count(),
             'inactive_users' => User::where('is_active', false)->count(),
+            'active_worker_borrowers' => $activeWorkerBorrowers,
+            'active_officers_online' => $activeOfficersOnline,
             'equipment_types' => \App\Models\EquipmentType::count(),
             'active_borrowings' => BorrowingTransaction::where('status', 'borrowed')->count(),
             'last_access_at' => $lastAccessAt,

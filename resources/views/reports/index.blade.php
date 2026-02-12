@@ -1,15 +1,15 @@
 @extends('app')
 
-@section('title', 'Riwayat & Laporan - Radio Inventory')
+@section('title', session('locale') === 'en' ? 'History & Reports - Radio Inventory' : 'Riwayat & Laporan - Radio Inventory')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Header -->
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">
-            <i class="fas fa-file-alt mr-3 text-blue-600"></i>Riwayat & Laporan
+            <i class="fas fa-file-alt mr-3 text-blue-600"></i>{{ session('locale') === 'en' ? 'History & Reports' : 'Riwayat & Laporan' }}
         </h1>
-        <p class="text-gray-600 mt-2">Buat dan lihat riwayat serta laporan sistem</p>
+        <p class="text-gray-600 mt-2">{{ session('locale') === 'en' ? 'Create and view system history and reports' : 'Buat dan lihat riwayat serta laporan sistem' }}</p>
     </div>
 
     <!-- Report Types Grid -->
@@ -412,7 +412,10 @@
                 renderUserActivityList();
                 const counter = document.getElementById('user-activity-count');
                 if (counter) {
-                    counter.textContent = `${userActivityUsers.length} ${userActivityUsers.length === 1 ? 'user' : 'user'}`;
+                    const label = isEnglish
+                        ? (userActivityUsers.length === 1 ? 'worker' : 'workers')
+                        : 'pekerja';
+                    counter.textContent = `${userActivityUsers.length} ${label}`;
                 }
             })
             .catch(error => {
@@ -856,6 +859,7 @@
         const columns = data?.columns || [];
         const rows = data?.rows_meta || data?.rows || [];
 
+        const viewLabel = isEnglish ? 'View' : 'Lihat';
         if (columns.length) {
             columns.forEach(col => {
                 html += `<th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">${col}</th>`;
@@ -876,7 +880,7 @@
                     html += `<td class="px-6 py-4 text-sm text-gray-900">${row.borrower ?? '-'}</td>`;
                     html += `<td class="px-6 py-4 text-sm text-gray-900">${row.officer ?? '-'}</td>`;
                     html += `<td class="px-6 py-4 text-sm text-gray-900">`;
-                    html += `<button type="button" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs hover:bg-red-700" onclick='openDamageModal(${JSON.stringify(row).replace(/'/g, "&apos;")})'>View</button>`;
+                    html += `<button type="button" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs hover:bg-red-700" onclick='openDamageModal(${JSON.stringify(row).replace(/'/g, "&apos;")})'>${viewLabel}</button>`;
                     html += `</td>`;
                     html += '</tr>';
                 });
@@ -901,6 +905,9 @@
         const columns = data?.columns || [];
         const rows = data?.rows_meta || data?.rows || [];
 
+        const viewLabel = isEnglish ? 'View' : 'Lihat';
+        const downloadLabel = isEnglish ? 'Download' : 'Unduh';
+        const fallbackName = isEnglish ? 'loss-form.pdf' : 'form-kehilangan.pdf';
         if (columns.length) {
             columns.forEach(col => {
                 html += `<th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">${col}</th>`;
@@ -925,10 +932,10 @@
                     html += '<td class="px-6 py-4 text-sm text-gray-900">';
                     if (hasForm) {
                         const safeUrl = String(row.lost_form_url).replace(/'/g, "\\'");
-                        const safeName = String(row.lost_form_name || 'form-kehilangan.pdf').replace(/'/g, "\\'");
+                        const safeName = String(row.lost_form_name || fallbackName).replace(/'/g, "\\'");
                         html += '<div class="flex items-center gap-2">';
-                        html += `<button type="button" class="px-3 py-1.5 rounded-lg bg-yellow-600 text-white text-xs hover:bg-yellow-700" onclick="openLostForm('${safeUrl}')">View</button>`;
-                        html += `<a class="px-3 py-1.5 rounded-lg border border-yellow-600 text-yellow-700 text-xs hover:bg-yellow-50" href="${row.lost_form_url}" download="${safeName}">Download</a>`;
+                        html += `<button type="button" class="px-3 py-1.5 rounded-lg bg-yellow-600 text-white text-xs hover:bg-yellow-700" onclick="openLostForm('${safeUrl}')">${viewLabel}</button>`;
+                        html += `<a class="px-3 py-1.5 rounded-lg border border-yellow-600 text-yellow-700 text-xs hover:bg-yellow-50" href="${row.lost_form_url}" download="${safeName}">${downloadLabel}</a>`;
                         html += '</div>';
                     } else {
                         html += '<span class="text-gray-400 text-xs">-</span>';
@@ -969,13 +976,14 @@
             return `${dateString}${timeSuffix}`;
         }
 
-        const datePart = new Intl.DateTimeFormat('id-ID', {
+        const locale = isEnglish ? 'en-US' : 'id-ID';
+        const datePart = new Intl.DateTimeFormat(locale, {
             day: '2-digit',
             month: 'short',
             year: 'numeric',
             timeZone: 'Asia/Jakarta'
         }).format(date);
-        const timePart = new Intl.DateTimeFormat('id-ID', {
+        const timePart = new Intl.DateTimeFormat(locale, {
             hour: '2-digit',
             minute: '2-digit',
             second: '2-digit',
