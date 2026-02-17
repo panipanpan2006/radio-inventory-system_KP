@@ -327,158 +327,18 @@ class UserController extends Controller{
             return back()->withErrors(['error' => 'QR Code belum tersedia']);
         }
 
-        $canvasWidth = 1280;
-        $canvasHeight = 840;
-        $canvas = imagecreatetruecolor($canvasWidth, $canvasHeight);
-        imagealphablending($canvas, true);
-        imagesavealpha($canvas, true);
+        $rendered = $this->renderWorkerQrCardCanvas($user, $qrPath, $logoPath);
+        $canvas = $rendered['canvas'];
 
-        $white = imagecolorallocate($canvas, 255, 255, 255);
-        $muted = imagecolorallocate($canvas, 94, 106, 126);
-        $dark = imagecolorallocate($canvas, 26, 35, 54);
-        $primary = imagecolorallocate($canvas, 38, 92, 210);
-        $footerBg = imagecolorallocate($canvas, 224, 235, 252);
-        $cardBorder = imagecolorallocate($canvas, 203, 217, 235);
-        $softGray = imagecolorallocate($canvas, 232, 236, 243);
-        $fadeGrayA = imagecolorallocate($canvas, 221, 226, 235);
-        $fadeGrayB = imagecolorallocate($canvas, 234, 238, 245);
-
-        imagefilledrectangle($canvas, 0, 0, $canvasWidth, $canvasHeight, imagecolorallocate($canvas, 239, 244, 251));
-
-        $fontPath = base_path('vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf');
-        $timesPath = 'C:\\Windows\\Fonts\\times.ttf';
-        if (!file_exists($timesPath)) {
-            $timesPath = $fontPath;
-        }
-
-        $instruction = app()->getLocale() === 'en'
-            ? 'Show this QR code to the inventory officer when borrowing or returning equipment.'
-            : 'Tunjukkan QR Code ini kepada Petugas Inventaris saat meminjam atau mengembalikan alat';
-        $tips = [
-            app()->getLocale() === 'en' ? '* Save a screenshot on your phone' : '* Simpan screenshot di HP',
-            app()->getLocale() === 'en' ? '* You may print/laminate it (optional)' : '* Boleh lakukan Print/Laminating (opsional)',
-            app()->getLocale() === 'en' ? '* Show the QR code to the officer' : '* QR Code ditunjukkan pada Petugas',
-            app()->getLocale() === 'en' ? '* Do not share it with others' : '* Jangan bagikan ke orang lain',
-        ];
-
-        // Gray fade behind card
-        $cardX = 58;
-        $cardY = 52;
-        $cardW = $canvasWidth - 116;
-        $cardH = $canvasHeight - 104;
-        $this->drawRoundedRectangle($canvas, $cardX + 14, $cardY + 16, $cardW, $cardH, 26, $fadeGrayA, $fadeGrayA);
-        $this->drawRoundedRectangle($canvas, $cardX + 8, $cardY + 10, $cardW, $cardH, 26, $fadeGrayB, $fadeGrayB);
-        $this->drawRoundedRectangle($canvas, $cardX, $cardY, $cardW, $cardH, 26, $white, $cardBorder);
-        $footerHeight = 218;
-        $this->drawVerticalGradient($canvas, $cardX, $cardY, $cardW, $cardH - $footerHeight, [226, 240, 255], [247, 251, 255]);
-
-        // Footer strip
-        $footerY = $cardY + $cardH - $footerHeight;
-        $this->drawRoundedRectangle($canvas, $cardX, $footerY, $cardW, $footerHeight, 24, $footerBg, $footerBg);
-
-        // Logo top-right
-        if (file_exists($logoPath)) {
-            $logo = imagecreatefromjpeg($logoPath);
-            $logoW = imagesx($logo);
-            $logoH = imagesy($logo);
-            $targetW = 205;
-            $targetH = (int) ($logoH * ($targetW / $logoW));
-            $logoX = $cardX + $cardW - $targetW - 52;
-            $logoY = $cardY + 34;
-            $logoPad = 14;
-            $logoBoxX = $logoX - $logoPad;
-            $logoBoxY = $logoY - $logoPad;
-            $logoBoxW = $targetW + ($logoPad * 2);
-            $logoBoxH = $targetH + ($logoPad * 2);
-            $this->drawRoundedRectangle($canvas, $logoBoxX, $logoBoxY, $logoBoxW, $logoBoxH, 24, $white, imagecolorallocate($canvas, 222, 232, 245));
-            imagecopyresampled($canvas, $logo, $logoX, $logoY, 0, 0, $targetW, $targetH, $logoW, $logoH);
-            imagedestroy($logo);
-        }
-
-        // QR panel left
-        $qr = imagecreatefrompng($qrPath);
-        $qrW = imagesx($qr);
-        $qrH = imagesy($qr);
-        $qrTarget = 286;
-        $qrX = $cardX + 92;
-        $qrY = $cardY + 102;
-        $qrBoxPad = 16;
-        $this->drawRoundedRectangle(
-            $canvas,
-            $qrX - $qrBoxPad,
-            $qrY - $qrBoxPad,
-            $qrTarget + ($qrBoxPad * 2),
-            $qrTarget + ($qrBoxPad * 2),
-            20,
-            $white,
-            $softGray
-        );
-        $this->copyRoundedImage($canvas, $qr, $qrX, $qrY, $qrTarget, $qrTarget, 16);
-        imagedestroy($qr);
-
-        $createdLabel = app()->getLocale() === 'en' ? 'Created' : 'Dibuat';
-        $createdAt = $user->created_at ? $user->created_at->format('d-m-Y H:i') : now()->format('d-m-Y H:i');
-        $createdText = "{$createdLabel} {$createdAt}";
-        $createdSize = $this->fitSingleLineFontSize($createdText, $fontPath, 17, 11, $qrTarget + 30);
-        $createdBox = imagettfbbox($createdSize, 0, $fontPath, $createdText);
-        $createdWidth = $createdBox[2] - $createdBox[0];
-        $createdX = $qrX + (int) round(($qrTarget - $createdWidth) / 2);
-        $createdY = min($qrY + $qrTarget + 48, $footerY - 22);
-        imagettftext($canvas, $createdSize, 0, $createdX, $createdY, $muted, $fontPath, $createdText);
-
-        // Text block right
-        $textX = $qrX + $qrTarget + 90;
-        $textY = $qrY + 58;
-        $nameFit = $this->fitWrappedText((string) ($user->name ?? '-'), $fontPath, 620, 2, 32, 18);
-        $nameLines = $nameFit['lines'];
-        $nameSize = $nameFit['size'];
-        $nameLineStep = (int) round($nameSize * 1.26);
-        foreach ($nameLines as $idx => $line) {
-            imagettftext($canvas, $nameSize, 0, $textX, $textY + ($idx * $nameLineStep), $dark, $fontPath, $line);
-        }
-
-        $nikText = (string) ($user->nik ?? '-');
-        $nikY = $textY + (max(count($nameLines), 1) * $nameLineStep) + 12;
-        $nikSize = $this->fitSingleLineFontSize($nikText, $fontPath, 24, 14, 620);
-        imagettftext($canvas, $nikSize, 0, $textX, $nikY, $muted, $fontPath, $nikText);
-
-        $instructionStartY = $nikY + (int) round($nikSize * 1.55);
-        $maxInstructionBottom = $footerY - 26;
-        $maxInstructionHeight = max(80, $maxInstructionBottom - $instructionStartY);
-        $instructionSize = 18;
-        $instructionLines = $this->wrapText($instruction, $fontPath, $instructionSize, 620);
-        while ($instructionSize > 12) {
-            $instructionLineStep = (int) round($instructionSize * 1.35);
-            if ((count($instructionLines) * $instructionLineStep) <= $maxInstructionHeight && count($instructionLines) <= 5) {
-                break;
-            }
-            $instructionSize -= 1;
-            $instructionLines = $this->wrapText($instruction, $fontPath, $instructionSize, 620);
-        }
-
-        $lineY = $instructionStartY;
-        $instructionLineStep = (int) round($instructionSize * 1.35);
-        foreach ($instructionLines as $line) {
-            imagettftext($canvas, $instructionSize, 0, $textX, $lineY, $dark, $fontPath, $line);
-            $lineY += $instructionLineStep;
-        }
-
-        // Tips footer
-        $tipSize = 18;
-        $tipY = $footerY + 52;
-        foreach ($tips as $tip) {
-            $tipSize = min($tipSize, $this->fitSingleLineFontSize($tip, $timesPath, 18, 11, $cardW - 120));
-        }
-        $tipLineStep = (int) round($tipSize * 1.65);
-        foreach ($tips as $tip) {
-            imagettftext($canvas, $tipSize, 0, $cardX + 56, $tipY, $dark, $timesPath, $tip);
-            $tipY += $tipLineStep;
-        }
+        $downloadBaseName = trim((string) ($user->name ?? 'Worker'));
+        $downloadBaseName = preg_replace('/[\\\\\/:"*?<>|]+/', '', $downloadBaseName);
+        $downloadBaseName = $downloadBaseName !== '' ? $downloadBaseName : 'Worker';
+        $downloadFileName = $downloadBaseName . ' - QR Code.png';
 
         return response()->streamDownload(function () use ($canvas) {
             imagepng($canvas);
             imagedestroy($canvas);
-        }, "qr-{$user->nik}.png", [
+        }, $downloadFileName, [
             'Content-Type' => 'image/png'
         ]);
     }
@@ -496,39 +356,207 @@ class UserController extends Controller{
         }
 
         $qrFullPath = Storage::disk('public')->path($user->qr_code_path);
-        $qrBase64 = file_exists($qrFullPath) ? base64_encode(file_get_contents($qrFullPath)) : null;
+        if (!file_exists($qrFullPath)) {
+            return back()->withErrors(['error' => 'QR Code belum tersedia']);
+        }
+
         $logoPath = base_path('Logo_JICT.jpg');
-        $logoBase64 = file_exists($logoPath) ? base64_encode(file_get_contents($logoPath)) : null;
+        $rendered = $this->renderWorkerQrCardCanvas($user, $qrFullPath, $logoPath);
+        $canvas = $rendered['canvas'];
+        $canvasWidth = $rendered['width'];
+        $canvasHeight = $rendered['height'];
 
-        $pdfNameSize = 12;
-        $pdfNameLines = $this->wrapTextByCharacterLimit((string) ($user->name ?? '-'), 24);
-        while ($pdfNameSize > 8 && count($pdfNameLines) > 2) {
-            $pdfNameSize -= 1;
-            $maxChars = max(14, (int) floor(180 / max($pdfNameSize * 0.62, 1)));
-            $pdfNameLines = $this->wrapTextByCharacterLimit((string) ($user->name ?? '-'), $maxChars);
-        }
-        $pdfNikSize = 9;
-        while ($pdfNikSize > 7 && !$this->doesTextFitByCharacterEstimate((string) ($user->nik ?? '-'), $pdfNikSize, 184)) {
-            $pdfNikSize -= 1;
-        }
+        ob_start();
+        imagepng($canvas);
+        $pngBinary = (string) ob_get_clean();
+        imagedestroy($canvas);
 
-        $pdfCreatedAt = $user->created_at ? $user->created_at->format('d/m/Y') : now()->format('d/m/Y');
-        $pdfInstruction = app()->getLocale() === 'en'
-            ? 'Show this QR to inventory officer.'
-            : 'Tunjukkan QR ini ke petugas inventaris.';
+        $cardImageDataUri = 'data:image/png;base64,' . base64_encode($pngBinary);
 
-        $pdf = app('dompdf.wrapper')->loadView('worker.qr-code-pdf', [
-            'user' => $user,
-            'qrBase64' => $qrBase64,
-            'logoBase64' => $logoBase64,
-            'nameLines' => $pdfNameLines,
-            'nameFontSize' => $pdfNameSize,
-            'nikFontSize' => $pdfNikSize,
-            'createdAtText' => $pdfCreatedAt,
-            'pdfInstruction' => $pdfInstruction
+        $pdf = app('dompdf.wrapper')->loadView('worker.qr-code-pdf-image', [
+            'cardImageDataUri' => $cardImageDataUri,
+            'canvasWidth' => $canvasWidth,
+            'canvasHeight' => $canvasHeight,
         ]);
-        $pdf->setPaper([0, 0, 243, 153]);
-        return $pdf->download("qr-{$user->nik}.pdf");
+
+        $paperWidthPt = (int) round($canvasWidth * 0.75);
+        $paperHeightPt = (int) round($canvasHeight * 0.75);
+        $pdf->setPaper([0, 0, $paperWidthPt, $paperHeightPt]);
+
+        $downloadBaseName = trim((string) ($user->name ?? 'Worker'));
+        $downloadBaseName = preg_replace('/[\\\\\/:"*?<>|]+/', '', $downloadBaseName);
+        $downloadBaseName = $downloadBaseName !== '' ? $downloadBaseName : 'Worker';
+
+        return $pdf->download($downloadBaseName . ' - QR Code.pdf');
+    }
+
+    private function renderWorkerQrCardCanvas(User $user, string $qrPath, string $logoPath): array
+    {
+        $scale = 2;
+        $canvasWidth = 1800;
+        $canvasHeight = 1120;
+        $canvas = imagecreatetruecolor($canvasWidth, $canvasHeight);
+        imagealphablending($canvas, true);
+        imagesavealpha($canvas, true);
+
+        $white = imagecolorallocate($canvas, 255, 255, 255);
+        $muted = imagecolorallocate($canvas, 81, 98, 126);
+        $dark = imagecolorallocate($canvas, 27, 42, 64);
+        $idColor = imagecolorallocate($canvas, 51, 63, 82);
+        $descColor = imagecolorallocate($canvas, 74, 85, 104);
+        $cardBorder = imagecolorallocate($canvas, 197, 211, 230);
+        $qrBorder = imagecolorallocate($canvas, 205, 216, 231);
+        $badgeBorder = imagecolorallocate($canvas, 206, 218, 233);
+        $footerBg = imagecolorallocate($canvas, 228, 236, 247);
+        $shadowA = imagecolorallocate($canvas, 225, 232, 242);
+        $shadowB = imagecolorallocate($canvas, 236, 242, 249);
+
+        imagefilledrectangle($canvas, 0, 0, $canvasWidth, $canvasHeight, imagecolorallocate($canvas, 237, 242, 249));
+
+        $timesPath = 'C:\\Windows\\Fonts\\times.ttf';
+        $fallbackFontPath = base_path('vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf');
+        $fontPath = file_exists($timesPath) ? $timesPath : $fallbackFontPath;
+
+        $instruction = app()->getLocale() === 'en'
+            ? 'Show this QR code to the inventory officer when borrowing or returning equipment.'
+            : 'Tunjukkan QR Code ini kepada Petugas Inventaris saat meminjam atau mengembalikan alat';
+        $tips = [
+            app()->getLocale() === 'en' ? '* Save a screenshot on your phone.' : '* Simpan screenshot di ponsel Anda.',
+            app()->getLocale() === 'en' ? '* You may print or laminate it (optional).' : '* Anda dapat mencetak atau melaminasi kartu ini (opsional).',
+            app()->getLocale() === 'en' ? '* Show this QR code to the officer when needed.' : '* Tunjukkan QR Code ini kepada petugas saat diperlukan.',
+            app()->getLocale() === 'en' ? '* Do not share this code with others.' : '* Jangan bagikan kode ini kepada orang lain.',
+        ];
+
+        $cardX = 80;
+        $cardY = 48;
+        $cardW = 1640;
+        $cardH = 1024;
+        $cardRadius = 56;
+        $this->drawRoundedRectangle($canvas, $cardX, $cardY + 16, $cardW, $cardH, $cardRadius, $shadowA, $shadowA);
+        $this->drawRoundedRectangle($canvas, $cardX, $cardY + 8, $cardW, $cardH, $cardRadius, $shadowB, $shadowB);
+        $this->drawRoundedRectangle($canvas, $cardX, $cardY, $cardW, $cardH, $cardRadius, $white, $cardBorder);
+
+        $footerHeight = 192;
+        $bodyHeight = $cardH - $footerHeight;
+        $this->drawVerticalGradient($canvas, $cardX, $cardY, $cardW, $bodyHeight, [223, 233, 243], [255, 255, 255]);
+
+        $highlightHeight = (int) floor($cardH * 0.2);
+        for ($i = 0; $i < $highlightHeight; $i++) {
+            $alpha = (int) (78 - (78 * ($i / max($highlightHeight - 1, 1))));
+            $highlightColor = imagecolorallocatealpha($canvas, 255, 255, 255, max(min($alpha, 127), 0));
+            imageline($canvas, $cardX, $cardY + $i, $cardX + $cardW, $cardY + $i, $highlightColor);
+        }
+
+        $footerY = $cardY + $cardH - $footerHeight;
+        $this->drawRoundedRectangle($canvas, $cardX, $footerY, $cardW, $footerHeight, 48, $footerBg, $footerBg);
+
+        $contentPad = 80;
+        $columnGap = 80;
+        $leftX = $cardX + $contentPad;
+        $leftW = 640;
+        $rightX = $leftX + $leftW + $columnGap;
+        $rightW = ($cardX + $cardW - $contentPad) - $rightX;
+
+        $badgeW = min(584, $rightW);
+        $badgeH = 128;
+        $badgeX = $cardX + $cardW - $contentPad - $badgeW;
+        $badgeY = $cardY + $contentPad - 4;
+        $this->drawRoundedRectangle($canvas, $badgeX, $badgeY, $badgeW, $badgeH, 32, $white, $badgeBorder);
+
+        if (file_exists($logoPath)) {
+            $logo = imagecreatefromjpeg($logoPath);
+            $logoW = imagesx($logo);
+            $logoH = imagesy($logo);
+            $logoTargetH = 80;
+            $logoTargetW = (int) round($logoW * ($logoTargetH / max($logoH, 1)));
+            $maxLogoWidth = $badgeW - 64;
+            if ($logoTargetW > $maxLogoWidth) {
+                $logoTargetW = $maxLogoWidth;
+                $logoTargetH = (int) round($logoH * ($logoTargetW / max($logoW, 1)));
+            }
+            $logoX = $badgeX + (int) floor(($badgeW - $logoTargetW) / 2);
+            $logoY = $badgeY + (int) floor(($badgeH - $logoTargetH) / 2);
+            imagecopyresampled($canvas, $logo, $logoX, $logoY, 0, 0, $logoTargetW, $logoTargetH, $logoW, $logoH);
+            imagedestroy($logo);
+        } else {
+            imagettftext($canvas, 36, 0, $badgeX + 48, $badgeY + 76, $dark, $fontPath, 'JICT');
+        }
+
+        $qrBoxW = 640;
+        $qrBoxH = 640;
+        $qrBoxX = $leftX;
+        $qrBoxY = $cardY + $contentPad;
+        $this->drawRoundedRectangle($canvas, $qrBoxX, $qrBoxY, $qrBoxW, $qrBoxH, 44, $white, $qrBorder);
+
+        $qr = imagecreatefrompng($qrPath);
+        $qrTarget = 560;
+        $qrX = $qrBoxX + (int) floor(($qrBoxW - $qrTarget) / 2);
+        $qrY = $qrBoxY + (int) floor(($qrBoxH - $qrTarget) / 2);
+        $this->copyRoundedImage($canvas, $qr, $qrX, $qrY, $qrTarget, $qrTarget, 32);
+        imagedestroy($qr);
+
+        $createdLabel = app()->getLocale() === 'en' ? 'Created' : 'Dibuat';
+        $createdAt = $user->created_at ? $user->created_at->format('d-m-Y H:i') : now()->format('d-m-Y H:i');
+        $createdText = "{$createdLabel} {$createdAt}";
+        $createdSize = $this->fitSingleLineFontSize($createdText, $fontPath, 32, 24, $qrBoxW);
+        $createdBox = imagettfbbox($createdSize, 0, $fontPath, $createdText);
+        $createdWidth = $createdBox[2] - $createdBox[0];
+        $createdX = $qrBoxX + (int) round(($qrBoxW - $createdWidth) / 2);
+        $createdY = min($qrBoxY + $qrBoxH + 32, $footerY - 32);
+        imagettftext($canvas, $createdSize, 0, $createdX, $createdY, $muted, $fontPath, $createdText);
+
+        $textX = $rightX;
+        $textY = $cardY + $contentPad + 88;
+        $nameFit = $this->fitWrappedText((string) ($user->name ?? '-'), $fontPath, $rightW, 2, 72, 56);
+        $nameLines = $nameFit['lines'];
+        $nameSize = $nameFit['size'];
+        $nameLineStep = 88;
+        foreach ($nameLines as $idx => $line) {
+            imagettftext($canvas, $nameSize, 0, $textX, $textY + ($idx * $nameLineStep), $dark, $fontPath, $line);
+        }
+
+        $nikText = (string) ($user->nik ?? '-');
+        $nikY = $textY + (max(count($nameLines), 1) * $nameLineStep) + 24;
+        $nikSize = $this->fitSingleLineFontSize($nikText, $fontPath, 40, 32, $rightW);
+        imagettftext($canvas, $nikSize, 0, $textX, $nikY, $idColor, $fontPath, $nikText);
+
+        $instructionStartY = $nikY + 40;
+        $maxInstructionBottom = $footerY - 40;
+        $maxInstructionHeight = max(120, $maxInstructionBottom - $instructionStartY);
+        $instructionSize = 40;
+        $instructionLines = $this->wrapText($instruction, $fontPath, $instructionSize, $rightW);
+        while ($instructionSize > 28) {
+            $instructionLineStep = 64;
+            if ((count($instructionLines) * $instructionLineStep) <= $maxInstructionHeight && count($instructionLines) <= 5) {
+                break;
+            }
+            $instructionSize -= 1;
+            $instructionLines = $this->wrapText($instruction, $fontPath, $instructionSize, $rightW);
+        }
+
+        $lineY = $instructionStartY;
+        $instructionLineStep = 64;
+        foreach ($instructionLines as $line) {
+            imagettftext($canvas, $instructionSize, 0, $textX, $lineY, $descColor, $fontPath, $line);
+            $lineY += $instructionLineStep;
+        }
+
+        $tipSize = 28;
+        $tipY = $footerY + 52;
+        foreach ($tips as $tip) {
+            $tipSize = min($tipSize, $this->fitSingleLineFontSize($tip, $fontPath, 28, 20, $cardW - 160));
+        }
+        $tipLineStep = (int) round($tipSize * 1.5);
+        foreach ($tips as $tip) {
+            imagettftext($canvas, $tipSize, 0, $cardX + 80, $tipY, $dark, $fontPath, $tip);
+            $tipY += $tipLineStep;
+        }
+
+        return [
+            'canvas' => $canvas,
+            'width' => $canvasWidth,
+            'height' => $canvasHeight,
+        ];
     }
 
     private function wrapText(string $text, string $fontPath, int $fontSize, int $maxWidth): array
