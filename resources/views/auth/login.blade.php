@@ -10,8 +10,13 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gradient-to-br from-slate-900 via-indigo-900 to-sky-700 min-h-screen flex items-center justify-center px-4 py-8">
-    <div class="w-full max-w-3xl bg-white/95 backdrop-blur rounded-2xl shadow-2xl ring-1 ring-white/10 overflow-hidden grid md:grid-cols-2">
+<body
+    class="relative min-h-screen flex items-center justify-center px-4 py-8 bg-center bg-cover bg-no-repeat bg-scroll md:bg-fixed"
+    style="background-image: url('{{ asset('Background_JICT.jpg') }}');"
+>
+    <div class="absolute inset-0 bg-black/35 pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-3xl bg-white/95 backdrop-blur rounded-2xl shadow-2xl ring-1 ring-white/10 overflow-hidden grid md:grid-cols-2">
         <!-- Left: Login -->
         <div class="p-6 md:p-8">
             <!-- Title Section -->

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BorrowingTransaction;
+use App\Models\Equipment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 
@@ -40,7 +41,7 @@ class BorrowingService{
             }
 
             // Check all equipment exist
-            $existingEquipment = \App\Models\Equipment::whereIn('id', $data['equipment_ids'])->count();
+            $existingEquipment = Equipment::whereIn('id', $data['equipment_ids'])->count();
             if ($existingEquipment !== count($data['equipment_ids'])) {
                 return [
                     'success' => false,

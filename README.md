@@ -21,9 +21,9 @@ PT. JICT menghadapi tantangan dalam pengelolaan inventaris alat komunikasi radio
 Sistem monitoring inventaris radio berbasis web yang memberikan:
 - ✅ Real-time tracking peminjaman dan pengembalian alat
 - ✅ Role-based access control untuk Admin, Manager, Petugas, dan Pekerja
-- ✅ QR Code scanning untuk identifikasi cepat equipment
-- ✅ Automated email notifications untuk approval workflow
-- ✅ Comprehensive reporting dan audit trail
+- ✅ QR Code scanning untuk identifikasi cepat equipment & pekerja
+- ✅ Automated email notifications untuk activation, approval, dan issue pengembalian
+- ✅ Reporting lengkap (CSV/Excel/PDF) + audit trail
 - ✅ Bilingual support (Indonesian/English)
 
 ---
@@ -31,103 +31,119 @@ Sistem monitoring inventaris radio berbasis web yang memberikan:
 ## 🏗️ Infrastructure
 
 ### Backend Services
-- **REST API** dengan Laravel 11.x
-- **Service-Repository Pattern** untuk clean architecture
-- **JWT Authentication** via Laravel Sanctum
-- **Email Service** untuk notifications (Password Reset, Activation, Approvals)
-- **QR Code Generator** untuk equipment identification
+- **Laravel 12.x API + Web App** (route API dan Blade UI berjalan berdampingan)
+- **Service Layer** (`AuthService`, `EquipmentService`, `BorrowingService`, `ReturnService`, `ReportService`, `DashboardService`)
+- **Repository Layer** tersedia untuk pemisahan akses data
+- **Authentication** menggunakan Laravel Sanctum (Bearer token untuk API)
+- **Session Authentication** untuk Web UI (`auth` middleware)
+- **Mail Notification Pipeline**:
+  - Pending activation
+  - New registration alert ke admin
+  - Activation/rejection workflow
+  - Password reset code (6 digit)
+  - Return issue alert (damaged/lost)
+- **QR Code Engine** (Endroid) untuk generate QR equipment + worker QR export
 
-### Database
-- **MySQL 8.0** - Primary database
-- **Eloquent ORM** dengan migrations dan seeders
-- **Stored Procedures** untuk complex queries
-- **Foreign Key Constraints** untuk data integrity
+### Database & Data Access
+- **MySQL 8+** sebagai database utama (timezone `+07:00`)
+- **Eloquent ORM** + migrations + seeders
+- **Stored Procedure Integration** di business flow utama:
+  - `sp_borrow_equipment`
+  - `sp_return_equipment`
+  - `sp_get_equipment_status_summary`
+  - `sp_get_user_activity_summary`
+- **Pagination, filtering, relation eager loading** untuk endpoint list
+- **Audit log table** untuk jejak aktivitas mutasi data
 
 ### Security & Middleware
-- **Laravel Sanctum** - API token authentication
-- **Rate Limiting** - Throttling untuk prevent abuse
-- **CORS Protection** - Configured cross-origin policies
-- **Activity Logging Middleware** - Track user actions
-- **Active User Check** - Auto-logout inactive accounts
-- **CSRF Protection** - Form security
-- **Password Hashing** - Bcrypt encryption
+- **Sanctum token auth** (`auth:sanctum`) untuk API protected routes
+- **Role middleware** (`role:Admin,Manager,...`) untuk RBAC granular
+- **Active user middleware** (`check.active`) untuk blokir akun nonaktif
+- **Activity logging middleware** (`log.activity`) untuk POST/PUT/DELETE/PATCH
+- **IP restriction middleware** (`ip.restrict`) berbasis env `ALLOWED_IPS`
+- **Rate limiting** per grup endpoint (contoh login `5/menit`, write endpoint `10/2 menit` atau `20/2 menit`)
+- **CSRF, hash password, input validation** bawaan Laravel + FormRequest
 
-### Frontend Stack
-- **Blade Templates** - Server-side rendering
-- **Tailwind CSS 3.x** - Utility-first styling
-- **Alpine.js** - Reactive components
-- **Axios** - HTTP client untuk AJAX requests
-- **Font Awesome 6** - Icon library
-- **QRCode.js** - Client-side QR generation
+### Frontend & Asset Pipeline
+- **Blade Templates** untuk SSR interface
+- **Vite 7** sebagai bundler frontend
+- **Tailwind CSS 4** (`@tailwindcss/vite`)
+- **Axios** untuk AJAX call ke `web-api`
+- **Font Awesome** untuk icon UI
+- **PDF rendering** menggunakan DomPDF
+- **Spreadsheet export** menggunakan PhpSpreadsheet
 
 ---
 
 ## ✨ Key Features
 
 ### 📦 Equipment Management
-- CRUD operations untuk Handy Talky, Baterai, Tablet
-- Serial number & location tracking
-- Status monitoring (Available, Borrowed, Damaged, Maintenance)
-- QR code generation dan scanning
-- Equipment history & borrowing records
+- CRUD equipment (Handy Talky, Baterai, Tablet)
+- Tracking serial number, lokasi, status, catatan kondisi
+- Upload/replace/remove gambar alat dengan metadata uploader/deleter
+- Generate dan scan QR equipment
+- Borrowing history per alat (paginated + cache 30 detik)
 
-### 👥 User Management
-- 4 role hierarchy: Admin → Manager → Petugas → Pekerja
-- User registration dengan email verification
-- Admin approval workflow untuk new accounts
-- Forgot password dengan 6-digit code system
-- Profile management & activity logs
+### 👥 User & Access Management
+- 4 role utama: **Admin, Manager, Petugas, Pekerja**
+- Registrasi pekerja dengan default status **belum aktif**
+- Aktivasi user oleh Admin
+- Worker quick-create oleh Petugas/Admin (web API)
+- Profile update + change password
+- Worker QR card (view + PNG + PDF)
 
 ### 🔄 Borrowing & Return Flow
-- Multi-equipment borrowing dalam satu transaksi
-- Condition recording (before & after)
-- Expected return date tracking
-- Late return notifications
-- Equipment availability real-time updates
+- Borrowing multi-equipment dalam satu transaksi
+- Manual borrow, scan-based borrow, dan **quick borrow contactless**
+- Worker borrowing history dengan filter tanggal dan pencarian
+- Return per-item dengan kondisi: `good`, `damaged`, `lost`, `other`
+- Dukungan upload bukti:
+  - Foto kerusakan (single/multi)
+  - Scan form kehilangan (JPG/PNG/PDF)
+- Auto update status equipment dan notifikasi issue ke Manager
+- Invoice borrowing/return (web view + download PDF)
 
-### 📊 Dashboard & Reports
-- Real-time statistics (Total equipment, Available, Borrowed, Maintenance)
-- User activity summary
-- Recent transactions timeline
-- Equipment status overview
-- Customizable date range reports (PDF/Excel export)
+### 📊 Dashboard, Reporting & Notification
+- Dashboard statistik inventory, user, borrowing/return, dan ringkasan role-spesifik
+- Report types: borrowing, return, inventory, damage, lost, audit, user activity
+- Export format: **CSV, Excel (XLSX), PDF**
+- Audit log viewer (Admin)
+- Notification center berbasis role (borrowing, return, issue, overdue, admin updates)
 
 ### 🌐 Internationalization
-- Dynamic language switching (ID/EN)
-- Session-based locale storage
-- Localized UI labels, messages, dan notifications
-
-### 🔐 Security Features
-- Role-based access control (RBAC)
-- API rate limiting (5 req/min login, 20 req/2min writes)
-- Auto-logout untuk inactive users
-- Email verification untuk password reset
-- Audit trail untuk semua transactions
+- Locale `id` dan `en` via session
+- Dynamic switch route: `/change-language/{locale}`
+- Report title dan beberapa label mengikuti locale aktif
 
 ---
 
 ## 🛠️ Tech Stack
 
-### Languages
-- **PHP 8.2+** - Backend logic
-- **JavaScript (ES6+)** - Frontend interactivity
-- **SQL** - Database queries & stored procedures
-- **Blade** - Templating engine
+### Core Languages
+- **PHP 8.2+**
+- **JavaScript (ES Modules)**
+- **SQL (MySQL / Stored Procedures)**
+- **Blade (templating)**
 
-### Frameworks & Libraries
-- **Laravel 11.x** - PHP framework
-- **Tailwind CSS 3.x** - CSS framework
-- **Alpine.js** - JavaScript framework
-- **Axios** - Promise-based HTTP client
-- **Carbon** - Date/time manipulation
+### Backend Framework & Packages
+- **Laravel Framework ^12.0**
+- **Laravel Sanctum ^4.2**
+- **barryvdh/laravel-dompdf ^3.1** + **dompdf/dompdf ^3.0**
+- **phpoffice/phpspreadsheet 2.1**
+- **endroid/qr-code ^4.0**
 
-### Tools & Packages
-- **Composer** - PHP dependency manager
-- **npm/Vite** - Frontend build tool
-- **Laravel Sanctum** - API authentication
-- **Laravel Mail** - Email notifications
-- **Endroid QR Code** - QR generation library
-- **Faker** - Test data generation
+### Frontend Tooling
+- **Vite ^7.0.7**
+- **Tailwind CSS ^4.0.0**
+- **@tailwindcss/vite ^4.0.0**
+- **Axios ^1.11.0**
+- **laravel-vite-plugin ^2.0.0**
+
+### Development & Quality Tools
+- **PHPUnit ^11.5**
+- **Laravel Pint**
+- **Laravel Pail**
+- **Faker / Mockery / Collision**
 
 ---
 
@@ -136,75 +152,102 @@ Sistem monitoring inventaris radio berbasis web yang memberikan:
 ### Prerequisites
 - PHP >= 8.2
 - Composer
-- Node.js >= 18.x & npm
-- MySQL >= 8.0
-- Laragon/XAMPP/Herd (recommended)
+- Node.js >= 18 dan npm
+- MySQL >= 8
+- Ekstensi PHP umum Laravel (`pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `ctype`, `json`, dll.)
 
-### Installation Steps
+### 1) Clone & Install Dependency
 
-1. **Clone Repository**
-   ```bash
-   git clone <repository-url>
-   cd radio-inventory
-   ```
+```bash
+git clone <repository-url>
+cd radio-inventory
+composer install
+npm install
+```
 
-2. **Install Dependencies**
-   ```bash
-   composer install
-   npm install
-   ```
+### 2) Setup Environment
 
-3. **Environment Configuration**
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-4. **Configure Database** (Edit `.env`)
-   ```env
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=radio_inventory_db
-   DB_USERNAME=root
-   DB_PASSWORD=
-   ```
+Konfigurasi minimal `.env`:
 
-5. **Configure Email** (Optional, for notifications)
-   ```env
-   MAIL_MAILER=smtp
-   MAIL_HOST=smtp.mailtrap.io
-   MAIL_PORT=2525
-   MAIL_USERNAME=your_username
-   MAIL_PASSWORD=your_password
-   MAIL_FROM_ADDRESS=noreply@radioinventory.com
-   MAIL_FROM_NAME="Radio Inventory System"
-   ```
+```env
+APP_NAME="Radio Inventory"
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://localhost:8000
 
-6. **Run Migrations & Seeders**
-   ```bash
-   php artisan migrate:fresh --seed
-   ```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=radio_inventory_db
+DB_USERNAME=root
+DB_PASSWORD=
 
-7. **Build Frontend Assets**
-   ```bash
-   npm run dev
-   # or for production
-   npm run build
-   ```
+QUEUE_CONNECTION=database
+```
 
-8. **Start Development Server**
-   ```bash
-   php artisan serve
-   ```
+### 3) Setup Mail (opsional tapi direkomendasikan)
 
-9. **Access Application**
-   - URL: `http://localhost:8000`
-   - Demo Accounts:
-     - **Admin**: admin@radio.com / password
-     - **Manager**: manager@radio.com / password
-     - **Petugas**: petugas@radio.com / password
-     - **Pekerja**: pekerja@radio.com / password
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=your_username
+MAIL_PASSWORD=your_password
+MAIL_FROM_ADDRESS=noreply@radioinventory.com
+MAIL_FROM_NAME="Radio Inventory System"
+```
+
+### 4) Jalankan Migration, Seeder, dan Link Storage
+
+```bash
+php artisan migrate:fresh --seed
+php artisan storage:link
+```
+
+### 5) Pastikan Stored Procedure Sudah Ada
+
+Aplikasi menggunakan stored procedure berikut pada alur utama:
+- `sp_borrow_equipment`
+- `sp_return_equipment`
+- `sp_get_equipment_status_summary`
+- `sp_get_user_activity_summary`
+
+Jika prosedur belum tersedia di database, import SQL procedure dari script internal proyek/DBA sebelum testing end-to-end.
+
+### 6) Jalankan Aplikasi
+
+Opsi A (jalan terpisah):
+
+```bash
+php artisan serve
+php artisan queue:listen --tries=1
+npm run dev
+```
+
+Opsi B (sekali jalan, sesuai `composer dev`):
+
+```bash
+composer run dev
+```
+
+### 7) Testing
+
+```bash
+php artisan test
+```
+
+---
+
+## 📚 API Documentation
+
+Penjelasan lengkap endpoint API tersedia di file:
+
+- `API_Explanation.md`
 
 ---
 
@@ -216,21 +259,23 @@ radio-inventory/
 │   ├── Http/
 │   │   ├── Controllers/      # API & Web Controllers
 │   │   ├── Middleware/       # Custom middleware
-│   │   └── Requests/         # Form validation
+│   │   ├── Requests/         # Form validation
+│   │   └── Resources/        # API resources
 │   ├── Models/               # Eloquent models
 │   ├── Repositories/         # Data access layer
 │   ├── Services/             # Business logic
-│   └── Mail/                 # Email templates
+│   └── Mail/                 # Email classes
 ├── database/
 │   ├── migrations/           # Database schema
-│   └── seeders/              # Test data
+│   └── seeders/              # Seed data
 ├── resources/
 │   ├── views/                # Blade templates
 │   ├── css/                  # Tailwind styles
-│   └── js/                   # JavaScript files
+│   └── js/                   # JavaScript modules
 ├── routes/
-│   ├── api.php               # API routes
-│   └── web.php               # Web routes
+│   ├── api.php               # Token API routes
+│   ├── web.php               # Web + web-api routes
+│   └── console.php           # Artisan command routes
 └── public/                   # Public assets
 ```
 

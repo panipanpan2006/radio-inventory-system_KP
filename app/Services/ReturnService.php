@@ -4,8 +4,6 @@ namespace App\Services;
 
 use App\Models\ReturnTransaction;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Mail;
 use App\Models\User;
 use App\Mail\ReturnIssueMail;

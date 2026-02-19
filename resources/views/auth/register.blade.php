@@ -10,8 +10,13 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gradient-to-br from-blue-600 to-blue-800 min-h-screen flex items-center justify-center px-4 py-8">
-    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden grid md:grid-cols-2">
+<body
+    class="relative min-h-screen flex items-center justify-center px-4 py-8 bg-center bg-cover bg-no-repeat bg-scroll md:bg-fixed"
+    style="background-image: url('{{ asset('Background_JICT.jpg') }}');"
+>
+    <div class="absolute inset-0 bg-black/35 pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden grid md:grid-cols-2">
         <!-- Left: Form -->
         <div class="p-6 md:p-8">
             <div class="mb-4">
@@ -118,15 +123,15 @@
         </div>
 
         <!-- Right: Panel -->
-        <div class="bg-blue-600 text-white p-8 flex flex-col justify-center items-center text-center">
-            <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shadow-lg mb-4">
+        <div class="bg-gradient-to-br from-indigo-600 via-sky-600 to-emerald-500 text-white p-8 flex flex-col justify-center items-center text-center">
+            <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shadow-lg mb-4 ring-1 ring-white/20">
                 <i class="fas fa-microphone text-white text-2xl"></i>
             </div>
             <h2 class="text-2xl font-bold mb-3">{{ session('locale') === 'en' ? 'Hello, Friend!' : 'Halo, Teman!' }}</h2>
-            <p class="text-blue-100 mb-6 text-sm">
+            <p class="text-white/85 mb-6 text-sm">
                 {{ session('locale') === 'en' ? 'Already have an account? Sign in to access the system' : 'Sudah punya akun? Masuk untuk mengakses sistem' }}
             </p>
-            <a href="{{ route('login') }}" class="inline-flex items-center justify-center px-6 py-2 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 text-sm">
+            <a href="{{ route('login') }}" class="inline-flex items-center justify-center px-6 py-2 bg-white text-indigo-700 rounded-lg font-semibold hover:bg-white/90 text-sm">
                 {{ session('locale') === 'en' ? 'Sign In' : 'Masuk' }}
             </a>
         </div>
