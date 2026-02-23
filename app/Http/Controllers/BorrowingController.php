@@ -7,6 +7,7 @@ use App\Services\BorrowingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class BorrowingController extends Controller{
     protected $borrowingService;
@@ -199,10 +200,19 @@ class BorrowingController extends Controller{
             $returnTx = $tx->returnTransaction;
             $borrowDate = $tx->borrow_date;
             $returnDate = $returnTx?->return_date;
+            $borrowTime = !empty($tx->borrow_time) ? substr((string) $tx->borrow_time, 0, 8) : null;
+            $returnTime = !empty($returnTx?->return_time) ? substr((string) $returnTx->return_time, 0, 8) : null;
+
+            $borrowAt = $borrowDate
+                ? Carbon::parse($borrowDate->toDateString() . ' ' . ($borrowTime ?: '00:00:00'))
+                : null;
+            $returnAt = $returnDate
+                ? Carbon::parse($returnDate->toDateString() . ' ' . ($returnTime ?: '00:00:00'))
+                : null;
 
             $durationText = '-';
-            if ($borrowDate && $returnDate) {
-                $diff = $borrowDate->diff($returnDate);
+            if ($borrowAt && $returnAt) {
+                $diff = $borrowAt->diff($returnAt);
                 $hours = ($diff->days * 24) + $diff->h;
                 $minutes = $diff->i;
                 $durationText = trim("{$hours} jam {$minutes} menit");
@@ -224,8 +234,12 @@ class BorrowingController extends Controller{
             return [
                 'transaction_code' => $tx->transaction_code,
                 'status' => $tx->status,
-                'borrow_date' => $borrowDate?->toIso8601String(),
-                'return_date' => $returnDate?->toIso8601String(),
+                'borrow_date' => $borrowDate?->toDateString(),
+                'borrow_time' => $borrowTime,
+                'borrow_at' => $borrowAt?->toIso8601String(),
+                'return_date' => $returnDate?->toDateString(),
+                'return_time' => $returnTime,
+                'return_at' => $returnAt?->toIso8601String(),
                 'duration' => $durationText,
                 'officer_name' => $tx->officer?->name ?? '-',
                 'receiver_name' => $returnTx?->receiverOfficer?->name ?? '-',

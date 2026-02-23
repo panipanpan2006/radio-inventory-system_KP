@@ -63,3 +63,12 @@
     animation: slide-in 0.3s ease-out;
     transition: all 0.3s ease;
 }
+
+.auth-password-input::-ms-reveal,
+.auth-password-input::-ms-clear {
+    display: none;
+}
+
+.auth-password-input::-webkit-textfield-decoration-container {
+    display: none;
+}

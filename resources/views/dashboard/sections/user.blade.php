@@ -63,6 +63,22 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const locale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
+
+        function formatBorrowDateTime(dateValue, timeValue) {
+            if (!dateValue) return '-';
+
+            const date = new Date(dateValue);
+            const datePart = Number.isNaN(date.getTime())
+                ? dateValue
+                : date.toLocaleDateString(locale);
+
+            const timePart = timeValue
+                ? String(timeValue).slice(0, 8).replace(/:/g, '.')
+                : '-';
+
+            return `${datePart}, ${timePart}`;
+        }
+
         axios.get('/web-api/dashboard')
             .then(response => {
                 const data = response.data.data || {};
@@ -74,7 +90,7 @@
                     const statusClass = eq.status === 'returned'
                         ? 'bg-green-100 text-green-800'
                         : 'bg-yellow-100 text-yellow-800';
-                    const dateText = eq.borrow_date ? new Date(eq.borrow_date).toLocaleString(locale) : '-';
+                    const dateText = formatBorrowDateTime(eq.borrow_date, eq.borrow_time);
                     return `
                         <tr class="border-b border-gray-100 hover:bg-gray-50">
                             <td class="py-2 px-3 text-gray-900 font-medium">${eq.equipment_code || '-'}</td>

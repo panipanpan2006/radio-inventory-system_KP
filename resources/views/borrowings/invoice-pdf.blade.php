@@ -36,9 +36,18 @@
             margin-top: 4px;
         }
         .row {
-            display: flex;
-            justify-content: space-between;
+            display: table;
+            width: 100%;
             margin-top: 18px;
+        }
+        .row-left,
+        .row-right {
+            display: table-cell;
+            width: 50%;
+            vertical-align: top;
+        }
+        .row-right {
+            text-align: right;
         }
         .label {
             font-size: 10px;
@@ -108,12 +117,12 @@
             <div class="code">{{ $transaction->transaction_code }}</div>
 
             <div class="row">
-                <div>
+                <div class="row-left">
                     <div class="label">Peminjam</div>
                     <div class="value">{{ $transaction->borrower->name }}</div>
                     <div class="value-small">{{ $transaction->borrower->nik }}</div>
                 </div>
-                <div style="text-align: right;">
+                <div class="row-right">
                     <div class="label">Waktu</div>
                     @php
                         $borrowDateTime = '-';

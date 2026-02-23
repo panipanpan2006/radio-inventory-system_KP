@@ -89,8 +89,8 @@
                     <span class="text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-700 font-semibold">{{ session('locale') === 'en' ? 'Equipment' : 'Alat' }}</span>
                 </div>
                 <div class="text-xs text-gray-500 mb-3" id="worker-info">
-                    <div>{{ session('locale') === 'en' ? 'Name:' : 'Nama:' }} <span id="worker-name" class="font-semibold text-gray-700">-</span></div>
-                    <div class="mt-1">NIK: <span id="worker-nik" class="font-semibold text-gray-700">-</span></div>
+                    <span>{{ session('locale') === 'en' ? 'Name:' : 'Nama:' }} <span id="worker-name" class="font-semibold text-gray-700">-</span></span>
+                    <span class="ml-4">NIK: <span id="worker-nik" class="font-semibold text-gray-700">-</span></span>
                 </div>
                 <div id="selected-equipment" class="text-sm text-gray-600 flex-1 overflow-y-auto pr-1">{{ session('locale') === 'en' ? 'No equipment selected.' : 'Belum ada alat dipilih.' }}</div>
                 <div class="mt-4">
@@ -149,12 +149,12 @@
             container.textContent = isEnglish ? 'No equipment selected.' : 'Belum ada alat dipilih.';
         } else {
             container.innerHTML = Array.from(selectedEquipment.values()).map(eq => `
-                <div class="flex items-center justify-between border-b py-2">
+                <div class="flex items-center justify-between border-b border-gray-200/50 py-2">
                     <div>
                         <div class="font-medium text-gray-900">${eq.code}</div>
                         <div class="text-xs text-gray-500">${eq.name} • ${eq.type}</div>
                     </div>
-                    <button type="button" class="text-red-600 text-sm" onclick="removeEquipment(${eq.id})">${isEnglish ? 'Remove' : 'Hapus'}</button>
+                    <button type="button" class="inline-flex items-center justify-center px-3 py-1 border border-red-300 rounded-md text-red-600 text-sm font-medium hover:bg-red-50 hover:border-red-500 transition" onclick="removeEquipment(${eq.id})">${isEnglish ? 'Remove' : 'Hapus'}</button>
                 </div>
             `).join('');
         }

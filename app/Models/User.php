@@ -8,12 +8,14 @@ use Laravel\Sanctum\HasApiTokens;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
+use Carbon\Carbon;
 
 class User extends Authenticatable{
     use HasApiTokens, Notifiable;
     protected $fillable = [
         'nik', 'name', 'email', 'password',
-        'role_id', 'is_active', 'phone', 'qr_code_path', 'qr_code_data', 'profile_photo_path'
+        'role_id', 'is_active', 'phone', 'qr_code_path', 'qr_code_data', 'qr_refreshed_at', 'profile_photo_path'
     ];
 
     protected $hidden = [
@@ -23,6 +25,7 @@ class User extends Authenticatable{
     protected $casts = [
         'is_active' => 'boolean',
         'email_verified_at' => 'datetime',
+        'qr_refreshed_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime'
     ];
@@ -67,8 +70,10 @@ class User extends Authenticatable{
     // QR Code Generation
     public function generateQRCode(){
         try {
+            $generatedAt = Carbon::now();
+
             // Create QR data: USER-{ID}-{NIK}-{NAME}
-            $qrData = "USER-{$this->id}-{$this->nik}-{$this->name}";
+            $qrData = "USER-{$this->id}-{$this->nik}-{$this->name}-QR{$generatedAt->format('YmdHis')}";
 
             // Generate QR Code
             $qrCode = new QrCode($qrData);
@@ -87,6 +92,9 @@ class User extends Authenticatable{
             // Update user record
             $this->qr_code_path = $path;
             $this->qr_code_data = $qrData;
+            if (Schema::hasColumn('users', 'qr_refreshed_at')) {
+                $this->qr_refreshed_at = $generatedAt;
+            }
             $this->save();
 
             return [

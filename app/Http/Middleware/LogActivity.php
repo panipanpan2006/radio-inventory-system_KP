@@ -8,20 +8,26 @@ use Symfony\Component\HttpFoundation\Response;
 use App\Models\AuditLog;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class LogActivity{
     protected $excludePaths = [
         'api/auth/me',
         'api/dashboard',
-        'api/equipment/scan'
+        'api/equipment/scan',
+        'web-api/system-logs',
+        'system-logs'
     ];
 
     public function handle(Request $request, Closure $next): Response{
+        $authUser = Auth::user();
+        if ($authUser && Schema::hasColumn('users', 'last_activity')) {
+            \App\Models\User::whereKey($authUser->id)->update(['last_activity' => time()]);
+        }
+
         $response = $next($request);
-        if (in_array($request->method(), ['POST', 'PUT', 'DELETE', 'PATCH'])) {
-            if (!$this->shouldExclude($request)) {
-                $this->logActivity($request, $response);
-            }
+        if ($this->shouldLogRequest($request) && !$this->shouldExclude($request)) {
+            $this->logActivity($request, $response);
         }
         return $response;
     }
@@ -54,6 +60,24 @@ class LogActivity{
     }
 
     protected function extractTableInfo($path, $method): ?array{
+        if (str_contains($path, 'reports/export') || str_contains($path, 'system-logs/export')) {
+            return [
+                'table' => 'reports',
+                'operation' => 'EXPORT',
+                'record_id' => null,
+                'old_value' => null
+            ];
+        }
+
+        if (str_contains($path, 'reports/generate')) {
+            return [
+                'table' => 'reports',
+                'operation' => 'VIEW',
+                'record_id' => null,
+                'old_value' => null
+            ];
+        }
+
         if (str_contains($path, 'equipment')) {
             return [
                 'table' => 'equipment',
@@ -97,8 +121,24 @@ class LogActivity{
             'POST' => 'INSERT',
             'PUT', 'PATCH' => 'UPDATE',
             'DELETE' => 'DELETE',
-            default => 'UPDATE'
+            'GET' => 'VIEW',
+            default => 'VIEW'
         };
+    }
+
+    protected function shouldLogRequest(Request $request): bool
+    {
+        if (in_array($request->method(), ['POST', 'PUT', 'DELETE', 'PATCH'], true)) {
+            return true;
+        }
+
+        if ($request->method() === 'GET') {
+            return $request->is('reports/export')
+                || $request->is('reports/generate')
+                || $request->is('system-logs/export');
+        }
+
+        return false;
     }
 
     protected function extractId($path): ?int{

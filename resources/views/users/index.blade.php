@@ -74,8 +74,13 @@
 
     <!-- Pagination -->
     <div class="mt-6 flex justify-between items-center">
-        <div class="text-sm text-gray-600" id="pagination-info">
-            {{ session('locale') === 'en' ? 'Showing 0 to 0 of 0 results' : 'Menampilkan 0 sampai 0 dari 0 data' }}
+        <div class="space-y-1">
+            <div class="text-sm text-gray-600" id="pagination-info">
+                {{ session('locale') === 'en' ? 'Showing 0 to 0 of 0 results' : 'Menampilkan 0 sampai 0 dari 0 data' }}
+            </div>
+            <div class="text-sm text-gray-700" id="displayed-users-count">
+                {{ session('locale') === 'en' ? 'Data shown' : 'Data ditampilkan' }}: 0 {{ session('locale') === 'en' ? 'of' : 'dari' }} 0
+            </div>
         </div>
         <div class="flex gap-2" id="pagination-controls">
             <!-- Pagination buttons will be inserted here -->
@@ -238,14 +243,24 @@
             }).join('');
 
             document.getElementById('users-table').innerHTML = html || '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">{{ session('locale') === 'en' ? 'No users found' : 'Data pengguna tidak ditemukan' }}</td></tr>';
+            updateDisplayedUsersCount(users.length, Number(data.total ?? users.length));
 
             // Update pagination
             updatePagination(data);
         })
         .catch(error => {
             console.error('Failed to load users:', error);
+            updateDisplayedUsersCount(0, 0);
             document.getElementById('users-table').innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-red-500">{{ session('locale') === 'en' ? 'Failed to load users' : 'Gagal memuat pengguna' }}</td></tr>';
         });
+    }
+
+    function updateDisplayedUsersCount(displayed, total) {
+        const el = document.getElementById('displayed-users-count');
+        if (!el) return;
+        const label = "{{ session('locale') === 'en' ? 'Data shown' : 'Data ditampilkan' }}";
+        const fromWord = "{{ session('locale') === 'en' ? 'of' : 'dari' }}";
+        el.textContent = `${label}: ${displayed ?? 0} ${fromWord} ${total ?? 0}`;
     }
 
     function getRoleBadgeClass(roleId) {

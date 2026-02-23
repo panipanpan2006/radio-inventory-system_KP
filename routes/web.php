@@ -80,6 +80,7 @@ Route::middleware(['auth', 'log.activity', 'ip.restrict'])->group(function () {
         Route::get('/users/activity-list', [UserController::class, 'activityUsers'])
             ->middleware('role:Manager,Admin');
         Route::get('/users/nik/{nik}', [UserController::class, 'showByNik']);
+        Route::post('/users/resolve-qr', [UserController::class, 'resolveWorkerQr']);
         Route::post('/users/worker-quick-create', [UserController::class, 'quickCreateWorker'])
             ->middleware('role:Petugas,Admin');
         Route::get('/users/{id}', [UserController::class, 'show'])->whereNumber('id');
@@ -90,6 +91,8 @@ Route::middleware(['auth', 'log.activity', 'ip.restrict'])->group(function () {
             ->middleware('role:Pekerja');
         Route::get('/returns', [ReturnController::class, 'index']);
         Route::get('/notifications', [NotificationController::class, 'list']);
+        Route::get('/system-logs', [ReportController::class, 'systemLogsData'])
+            ->middleware('role:Admin');
     });
 
     // Equipment Management
@@ -134,6 +137,9 @@ Route::middleware(['auth', 'log.activity', 'ip.restrict'])->group(function () {
     Route::get('/worker/qr-code', [UserController::class, 'workerQrCode'])
         ->middleware('role:Pekerja')
         ->name('worker.qr');
+    Route::post('/worker/qr-code/refresh', [UserController::class, 'refreshWorkerQrCode'])
+        ->middleware('role:Pekerja')
+        ->name('worker.qr.refresh');
     Route::get('/worker/qr-code/png', [UserController::class, 'downloadWorkerQrPng'])
         ->middleware('role:Pekerja')
         ->name('worker.qr.png');
@@ -169,6 +175,14 @@ Route::middleware(['auth', 'log.activity', 'ip.restrict'])->group(function () {
         ->middleware('role:Manager,Admin')
         ->name('reports.user-activity.export');
 
+    // System Logs (Admin)
+    Route::get('/system-logs', [ReportController::class, 'systemLogsView'])
+        ->middleware('role:Admin')
+        ->name('system-logs.index');
+    Route::get('/system-logs/export', [ReportController::class, 'systemLogsExport'])
+        ->middleware('role:Admin')
+        ->name('system-logs.export');
+
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     // Workers Data (Admin, Manager, Petugas)
@@ -198,7 +212,6 @@ Route::middleware(['auth', 'log.activity', 'ip.restrict'])->group(function () {
             ->whereNumber('id')
             ->middleware('password.confirm')
             ->name('users.activate');
-        Route::get('/audit-logs', [ReportController::class, 'auditLogs'])->name('audit-logs.index');
     });
 
     // User Activity (Manager)

@@ -15,18 +15,18 @@
     <!-- Report Types Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <!-- Borrowing Report -->
-        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
+        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden h-full flex flex-col">
             <div class="bg-blue-50 px-6 py-4 border-b border-blue-200 flex items-center gap-3">
                 <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                     <i class="fas fa-arrow-right-arrow-left text-blue-600 text-xl"></i>
                 </div>
                 <h3 class="text-lg font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Borrowing Report' : 'Laporan Peminjaman' }}</h3>
             </div>
-            <div class="p-6">
-                <p class="text-gray-600 text-sm mb-4">{{ session('locale') === 'en' ? 'View all borrowing transactions with details and status' : 'Lihat semua transaksi peminjaman beserta detail dan status' }}</p>
+            <div class="p-6 flex flex-col flex-1">
+                <p class="text-gray-600 text-sm mb-4 flex-1">{{ session('locale') === 'en' ? 'View all borrowing transactions with details and status' : 'Lihat semua transaksi peminjaman beserta detail dan status' }}</p>
                 <button
                     onclick="loadReportForm('borrowing')"
-                    class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105 font-medium text-sm"
+                    class="w-full mt-auto bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105 font-medium text-sm"
                 >
                     <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'View Report' : 'Lihat Laporan' }}
                 </button>
@@ -34,18 +34,18 @@
         </div>
 
         <!-- Return Report -->
-        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
+        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden h-full flex flex-col">
             <div class="bg-green-50 px-6 py-4 border-b border-green-200 flex items-center gap-3">
                 <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
                     <i class="fas fa-undo text-green-600 text-xl"></i>
                 </div>
                 <h3 class="text-lg font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Return Report' : 'Laporan Pengembalian' }}</h3>
             </div>
-            <div class="p-6">
-                <p class="text-gray-600 text-sm mb-4">{{ session('locale') === 'en' ? 'Track all equipment returns and their conditions' : 'Lacak semua pengembalian alat dan kondisinya' }}</p>
+            <div class="p-6 flex flex-col flex-1">
+                <p class="text-gray-600 text-sm mb-4 flex-1">{{ session('locale') === 'en' ? 'Track all equipment returns and their conditions' : 'Lacak semua pengembalian alat dan kondisinya' }}</p>
                 <button
                     onclick="loadReportForm('return')"
-                    class="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105 font-medium text-sm"
+                    class="w-full mt-auto bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105 font-medium text-sm"
                 >
                     <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'View Report' : 'Lihat Laporan' }}
                 </button>
@@ -53,18 +53,18 @@
         </div>
 
         <!-- Inventory Report -->
-        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
+        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden h-full flex flex-col">
             <div class="bg-purple-50 px-6 py-4 border-b border-purple-200 flex items-center gap-3">
                 <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
                     <i class="fas fa-boxes text-purple-600 text-xl"></i>
                 </div>
                 <h3 class="text-lg font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Inventory Report' : 'Laporan Inventaris' }}</h3>
             </div>
-            <div class="p-6">
-                <p class="text-gray-600 text-sm mb-4">{{ session('locale') === 'en' ? 'Current equipment inventory status and availability' : 'Status dan ketersediaan inventaris alat saat ini' }}</p>
+            <div class="p-6 flex flex-col flex-1">
+                <p class="text-gray-600 text-sm mb-4 flex-1">{{ session('locale') === 'en' ? 'Current equipment inventory status and availability' : 'Status dan ketersediaan inventaris alat saat ini' }}</p>
                 <button
                     onclick="loadReportForm('inventory')"
-                    class="w-full bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105 font-medium text-sm"
+                    class="w-full mt-auto bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 hover:shadow-lg transition-all duration-200 transform hover:scale-105 font-medium text-sm"
                 >
                     <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'View Report' : 'Lihat Laporan' }}
                 </button>
@@ -72,18 +72,18 @@
         </div>
 
         <!-- Worker Activity Report -->
-        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
+        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden h-full flex flex-col">
             <div class="bg-orange-50 px-6 py-4 border-b border-orange-200 flex items-center gap-3">
                 <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
                     <i class="fas fa-users text-orange-600 text-xl"></i>
                 </div>
                 <h3 class="text-lg font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Worker Activity' : 'Aktivitas Pekerja' }}</h3>
             </div>
-            <div class="p-6">
-                <p class="text-gray-600 text-sm mb-4">{{ session('locale') === 'en' ? 'Track worker borrowing and return activities' : 'Lacak aktivitas peminjaman dan pengembalian pekerja' }}</p>
+            <div class="p-6 flex flex-col flex-1">
+                <p class="text-gray-600 text-sm mb-4 flex-1">{{ session('locale') === 'en' ? 'Track worker borrowing and return activities' : 'Lacak aktivitas peminjaman dan pengembalian pekerja' }}</p>
                 <button
                     onclick="loadReportForm('user_activity')"
-                    class="w-full bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition font-medium text-sm"
+                    class="w-full mt-auto bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition font-medium text-sm"
                 >
                     <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'View Report' : 'Lihat Laporan' }}
                 </button>
@@ -91,18 +91,18 @@
         </div>
 
         <!-- Damage Report -->
-        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
+        <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden h-full flex flex-col">
             <div class="bg-red-50 px-6 py-4 border-b border-red-200 flex items-center gap-3">
                 <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                     <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
                 </div>
                 <h3 class="text-lg font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Damage Report' : 'Laporan Kerusakan' }}</h3>
             </div>
-            <div class="p-6">
-                <p class="text-gray-600 text-sm mb-4">{{ session('locale') === 'en' ? 'Equipment damage and loss records' : 'Catatan kerusakan dan kehilangan alat' }}</p>
+            <div class="p-6 flex flex-col flex-1">
+                <p class="text-gray-600 text-sm mb-4 flex-1">{{ session('locale') === 'en' ? 'Equipment damage and loss records' : 'Catatan kerusakan dan kehilangan alat' }}</p>
                 <button
                     onclick="loadReportForm('damage')"
-                    class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition font-medium text-sm"
+                    class="w-full mt-auto bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition font-medium text-sm"
                 >
                     <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'View Report' : 'Lihat Laporan' }}
                 </button>
@@ -111,18 +111,18 @@
 
         @if(in_array(auth()->user()->role->name, ['Admin', 'Manager']))
             <!-- Loss Report -->
-            <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
+            <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden h-full flex flex-col">
                 <div class="bg-yellow-50 px-6 py-4 border-b border-yellow-200 flex items-center gap-3">
                     <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
                         <i class="fas fa-file-circle-xmark text-yellow-600 text-xl"></i>
                     </div>
                     <h3 class="text-lg font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Loss Report' : 'Laporan Kehilangan' }}</h3>
                 </div>
-                <div class="p-6">
-                    <p class="text-gray-600 text-sm mb-4">{{ session('locale') === 'en' ? 'Uploaded loss forms and loss timestamps' : 'Formulir kehilangan yang diunggah dan waktu kehilangannya' }}</p>
+                <div class="p-6 flex flex-col flex-1">
+                    <p class="text-gray-600 text-sm mb-4 flex-1">{{ session('locale') === 'en' ? 'Uploaded loss forms and loss timestamps' : 'Formulir kehilangan yang diunggah dan waktu kehilangannya' }}</p>
                     <button
                         onclick="loadReportForm('lost')"
-                        class="w-full bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 transition font-medium text-sm"
+                        class="w-full mt-auto bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 transition font-medium text-sm"
                     >
                         <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'View Report' : 'Lihat Laporan' }}
                     </button>
@@ -130,26 +130,6 @@
             </div>
         @endif
 
-        @if(auth()->user()->role->name === 'Admin')
-            <!-- Audit Log -->
-            <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden">
-                <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex items-center gap-3">
-                    <div class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-history text-gray-600 text-xl"></i>
-                    </div>
-                    <h3 class="text-lg font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Audit Logs' : 'Log Audit' }}</h3>
-                </div>
-                <div class="p-6">
-                    <p class="text-gray-600 text-sm mb-4">{{ session('locale') === 'en' ? 'System activity and audit trail' : 'Aktivitas sistem dan jejak audit' }}</p>
-                    <button
-                        onclick="loadReportForm('audit')"
-                        class="w-full bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition font-medium text-sm"
-                    >
-                        <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'View Report' : 'Lihat Laporan' }}
-                    </button>
-                </div>
-            </div>
-        @endif
     </div>
 
     <!-- Report Display Area -->

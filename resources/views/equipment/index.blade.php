@@ -112,9 +112,12 @@
     <!-- Pagination & Counts -->
     <div class="mt-6 flex flex-col gap-4">
         <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div class="flex flex-wrap items-center gap-2 text-sm">
-                <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">{{ session('locale') === 'en' ? 'Total Equipment' : 'Jumlah Alat' }}: {{ $equipmentCounts['total'] ?? 0 }}</span>
-                <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">{{ session('locale') === 'en' ? 'Total HT' : 'Jumlah HT' }}: {{ $equipmentCounts['handy_talky'] ?? 0 }}</span>
+            <div class="flex flex-col gap-1 text-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex w-fit px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">{{ session('locale') === 'en' ? 'Total Equipment' : 'Jumlah Alat' }}: {{ $equipmentCounts['total'] ?? 0 }}</span>
+                    <span class="inline-flex w-fit px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">{{ session('locale') === 'en' ? 'Total HT' : 'Jumlah HT' }}: {{ $equipmentCounts['handy_talky'] ?? 0 }}</span>
+                </div>
+                <span id="displayed-equipment-count" class="pl-3 text-gray-700">{{ session('locale') === 'en' ? 'Data shown' : 'Data ditampilkan' }}: 0 {{ session('locale') === 'en' ? 'of' : 'dari' }} 0</span>
             </div>
             <div id="pagination" class="flex justify-center gap-2"></div>
             <div class="flex flex-wrap items-center gap-2 text-sm md:justify-end">
@@ -149,13 +152,23 @@
             const paginator = response.data.data || {};
             const data = Array.isArray(paginator.data) ? paginator.data : [];
             renderEquipmentTable(data);
+            updateDisplayedEquipmentCount(data.length, Number(paginator.total ?? data.length));
             renderPagination(paginator);
         })
         .catch(error => {
             console.error('Failed to load equipment:', error);
+            updateDisplayedEquipmentCount(0, 0);
             document.getElementById('equipment-table').innerHTML =
                 '<tr><td colspan="6" class="px-6 py-8 text-center text-red-500">{{ session('locale') === 'en' ? 'Failed to load equipment' : 'Gagal memuat data alat' }}</td></tr>';
         });
+    }
+
+    function updateDisplayedEquipmentCount(displayed, total) {
+        const el = document.getElementById('displayed-equipment-count');
+        if (!el) return;
+        const label = "{{ session('locale') === 'en' ? 'Data shown' : 'Data ditampilkan' }}";
+        const fromWord = "{{ session('locale') === 'en' ? 'of' : 'dari' }}";
+        el.textContent = `${label}: ${displayed ?? 0} ${fromWord} ${total ?? 0}`;
     }
 
     const csrfToken = '{{ csrf_token() }}';

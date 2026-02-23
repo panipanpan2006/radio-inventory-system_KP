@@ -143,28 +143,27 @@
     let usersList = [];
     let usersMeta = { total: 0 };
 
-    function formatDate(value) {
-        if (!value || value === 0 || value === '0') return '-';
-        const date = new Date(value);
-        return isNaN(date.getTime()) ? '-' : date.toLocaleString();
-    }
-
-    function formatLastActive(value) {
-        if (!value || value === 0 || value === '0') return '-';
+    function toDateObject(value) {
+        if (!value || value === 0 || value === '0') return null;
         const isNumber = typeof value === 'number' || (/^\d+$/.test(String(value)));
         const timestamp = isNumber ? Number(value) : null;
-        if (isNumber && (!timestamp || timestamp <= 0)) return '-';
+        if (isNumber && (!timestamp || timestamp <= 0)) return null;
         const date = isNumber ? new Date(timestamp * 1000) : new Date(value);
-        if (isNaN(date.getTime())) return '-';
-        return new Intl.DateTimeFormat(isEnglish ? 'en-US' : 'id-ID', {
-            month: 'numeric',
-            day: 'numeric',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: true
-        }).format(date);
+        return isNaN(date.getTime()) ? null : date;
+    }
+
+    function formatDateTime24(value) {
+        const date = toDateObject(value);
+        if (!date) return '-';
+
+        const dd = String(date.getDate()).padStart(2, '0');
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const yyyy = date.getFullYear();
+        const hh = String(date.getHours()).padStart(2, '0');
+        const mi = String(date.getMinutes()).padStart(2, '0');
+        const ss = String(date.getSeconds()).padStart(2, '0');
+
+        return `${dd}/${mm}/${yyyy}, ${hh}.${mi}.${ss}`;
     }
 
     function renderUserList(targetId, users, emptyText) {
@@ -177,7 +176,7 @@
         }
 
         target.innerHTML = users.map(user => {
-            const lastActivity = formatDate(user.last_activity);
+            const lastActivity = formatDateTime24(user.last_activity);
             const phone = user.phone ? `<span class="text-xs text-gray-500">${user.phone}</span>` : '';
             return `
                 <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition">
@@ -228,7 +227,7 @@
                     <td class="py-2 px-3 text-gray-600">
                         <span class="px-2 py-1 text-xs rounded-full ${statusClass}">${statusLabel}</span>
                     </td>
-                    <td class="py-2 px-3 text-gray-600">${formatLastActive(user.last_activity)}</td>
+                    <td class="py-2 px-3 text-gray-600">${formatDateTime24(user.last_activity)}</td>
                     <td class="py-2 px-3">
                         <a href="${detailUrl}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition">
                             <i class="fas fa-eye"></i>View
@@ -292,7 +291,7 @@
         document.getElementById('active-officers-count').textContent = officers.length || 0;
         document.getElementById('active-workers-count').textContent = workers.length || 0;
         document.getElementById('active-borrowings-count').textContent = transactions.length || 0;
-        document.getElementById('activity-last-updated').textContent = formatDate(activityData.updated_at);
+        document.getElementById('activity-last-updated').textContent = formatDateTime24(activityData.updated_at);
 
         renderUserList('active-officers-list', officers, isEnglish ? 'No active officers' : 'Tidak ada petugas aktif');
         renderUserList('active-workers-list', workers, isEnglish ? 'No active workers' : 'Tidak ada pekerja aktif');

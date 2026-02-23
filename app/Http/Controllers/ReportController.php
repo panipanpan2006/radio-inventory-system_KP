@@ -6,6 +6,7 @@ use App\Services\ReportService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use App\Models\AuditLog;
 use App\Models\EquipmentType;
 use App\Models\EquipmentStatus;
 use App\Models\User;
@@ -240,6 +241,145 @@ class ReportController extends Controller{
             ->paginate(20);
 
         return view('reports.audit-logs', compact('logs'));
+    }
+
+    public function systemLogsView()
+    {
+        return view('system-logs.index');
+    }
+
+    public function systemLogsData(Request $request): JsonResponse
+    {
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+        $perPage = (string) $request->query('per_page', '10');
+
+        $query = AuditLog::with('user:id,name')
+            ->when(!empty($startDate), fn($q) => $q->whereDate('created_at', '>=', $startDate))
+            ->when(!empty($endDate), fn($q) => $q->whereDate('created_at', '<=', $endDate))
+            ->orderByDesc('created_at');
+
+        if ($perPage === 'all') {
+            $logs = $query->get();
+            $rows = $logs->values()->map(function ($log, $index) {
+                return [
+                    'no' => $index + 1,
+                    'user_name' => $log->user?->name ?? '-',
+                    'operation' => $log->operation ?? '-',
+                    'table_name' => $log->table_name ?? '-',
+                    'time' => optional($log->created_at)?->format('d/m/Y, H.i.s') ?? '-',
+                    'time_iso' => optional($log->created_at)?->toIso8601String()
+                ];
+            })->toArray();
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'data' => $rows,
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => 'all',
+                    'total' => count($rows)
+                ]
+            ]);
+        }
+
+        $perPageValue = (int) $perPage;
+        if ($perPageValue <= 0) {
+            $perPageValue = 10;
+        }
+
+        $logs = $query->paginate($perPageValue);
+        $first = (int) ($logs->firstItem() ?? 1);
+
+        $logs->getCollection()->transform(function ($log, $index) use ($first) {
+            return [
+                'no' => $first + $index,
+                'user_name' => $log->user?->name ?? '-',
+                'operation' => $log->operation ?? '-',
+                'table_name' => $log->table_name ?? '-',
+                'time' => optional($log->created_at)?->format('d/m/Y, H.i.s') ?? '-',
+                'time_iso' => optional($log->created_at)?->toIso8601String()
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $logs
+        ]);
+    }
+
+    public function systemLogsExport(Request $request)
+    {
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+        $format = $request->query('format', 'excel');
+
+        $logs = AuditLog::with('user:id,name')
+            ->when(!empty($startDate), fn($q) => $q->whereDate('created_at', '>=', $startDate))
+            ->when(!empty($endDate), fn($q) => $q->whereDate('created_at', '<=', $endDate))
+            ->orderByDesc('created_at')
+            ->get();
+
+        $data = [
+            'columns' => ['No', 'Pengguna', 'Operasi', 'Tabel', 'Waktu'],
+            'rows' => $logs->values()->map(function ($log, $index) {
+                return [
+                    $index + 1,
+                    $log->user?->name ?? '-',
+                    $log->operation ?? '-',
+                    $log->table_name ?? '-',
+                    optional($log->created_at)?->format('d/m/Y, H.i.s') ?? '-'
+                ];
+            })->toArray()
+        ];
+
+        if ($format === 'pdf') {
+            $html = view('reports.pdf.generic', [
+                'title' => 'Log Sistem',
+                'data' => $data,
+                'startDate' => $startDate,
+                'endDate' => $endDate
+            ])->render();
+
+            $options = new Options();
+            $options->set('isRemoteEnabled', true);
+            $dompdf = new Dompdf($options);
+            $dompdf->loadHtml($html);
+            $dompdf->setPaper('A4', 'landscape');
+            $dompdf->render();
+
+            $filename = 'system_logs_' . now()->format('Y-m-d_H-i-s') . '.pdf';
+            return response($dompdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $filename . '"'
+            ]);
+        }
+
+        if ($format === 'excel') {
+            $spreadsheet = new Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->fromArray($data['columns'], null, 'A1');
+            $sheet->fromArray($data['rows'], null, 'A2');
+
+            $writer = new Xlsx($spreadsheet);
+            $filename = 'system_logs_' . now()->format('Y-m-d_H-i-s') . '.xlsx';
+
+            return response()->streamDownload(function () use ($writer) {
+                $writer->save('php://output');
+            }, $filename, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            ]);
+        }
+
+        $filename = 'system_logs_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $csv = $this->buildCsv($data);
+
+        return response()->streamDownload(function () use ($csv) {
+            echo $csv;
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     public function userActivitySummary(Request $request): JsonResponse

@@ -109,29 +109,22 @@
         }
     });
 
-    function parseWorkerQr(value) {
-        const trimmed = value.trim();
-        if (/^\d{6,20}$/.test(trimmed)) return trimmed;
-        const match = trimmed.match(/^USER-\d+-(\d+)-/i);
-        return match ? match[1] : null;
-    }
-
     function onScanSuccess(decodedText) {
         if (qrScanner) {
             qrScanner.stop();
         }
-        const nik = parseWorkerQr(decodedText);
+        const raw = String(decodedText || '').trim();
         const now = Date.now();
-        if (!nik) {
+        if (!raw) {
             alert(isEnglish ? 'Invalid QR format.' : 'Format QR tidak valid.');
             return;
         }
-        if (nik === lastScanValue && (now - lastScanAt) < 10000) {
+        if (raw === lastScanValue && (now - lastScanAt) < 10000) {
             return;
         }
-        lastScanValue = nik;
+        lastScanValue = raw;
         lastScanAt = now;
-        axios.get(`/web-api/users/nik/${encodeURIComponent(nik)}`)
+        axios.post('/web-api/users/resolve-qr', { qr_text: raw })
             .then(res => {
                 const user = res.data.data;
                 if (!user.is_active || user.role.name !== 'Pekerja') {

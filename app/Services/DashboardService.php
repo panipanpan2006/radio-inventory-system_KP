@@ -93,6 +93,8 @@ class DashboardService{
             'recent_returns' => $this->getRecentReturns(),
             'equipment_status' => $this->getEquipmentStatus(),
             'damaged_equipment' => $summary['damaged_equipment'] ?? 0,
+            'maintenance_equipment' => $summary['maintenance_equipment'] ?? 0,
+            'lost_equipment' => $summary['lost_equipment'] ?? 0,
             'last_admin_access_at' => $lastAdminAccessAt,
             'worker_summary' => $workerSummary,
             'worker_today_borrowings' => $workerTodayBorrowings,
@@ -121,6 +123,7 @@ class DashboardService{
             'available_equipment' => Equipment::where('status_id', 1)->count(),
             'borrowed_equipment' => Equipment::where('status_id', 2)->count(),
             'damaged_equipment' => Equipment::where('status_id', 3)->count(),
+            'lost_equipment' => Equipment::where('status_id', 4)->count(),
             'maintenance_equipment' => Equipment::where('status_id', 5)->count(),
             'active_borrowings' => BorrowingTransaction::where('status', 'borrowed')->count(),
             'total_users' => User::count(),
@@ -149,10 +152,9 @@ class DashboardService{
     private function getTodayBorrowings($limit = 10): array
     {
         $today = Carbon::today();
-        return BorrowingTransaction::with(['borrower', 'details.equipment'])
+        $borrowings = BorrowingTransaction::with(['borrower', 'details.equipment'])
             ->whereDate('borrow_date', $today)
             ->latest('borrow_date')
-            ->limit($limit)
             ->get()
             ->map(function ($transaction) {
                 $codes = $transaction->details->map(fn($d) => $d->equipment?->code)->filter()->values();
@@ -161,12 +163,70 @@ class DashboardService{
                     $visibleCodes .= ' +';
                 }
 
+                $datePart = $transaction->borrow_date?->toDateString();
+                $timePart = $transaction->borrow_time ?: '00:00:00';
+                $activityAt = $datePart
+                    ? Carbon::createFromFormat('Y-m-d H:i:s', "{$datePart} {$timePart}", 'Asia/Jakarta')
+                    : null;
+
                 return [
                     'equipment_codes' => $visibleCodes ?: '-',
                     'borrower_name' => $transaction->borrower?->name ?? '-',
                     'borrow_date' => $transaction->borrow_date?->toIso8601String(),
-                    'borrow_time' => $transaction->borrow_time
+                    'borrow_time' => $transaction->borrow_time,
+                    'equipment_condition' => 'borrowed',
+                    'activity_at' => $activityAt?->toIso8601String()
                 ];
+            });
+
+        $returns = ReturnTransaction::with(['borrowingTransaction.borrower', 'details.equipment'])
+            ->whereDate('return_date', $today)
+            ->latest('return_date')
+            ->get()
+            ->map(function ($returnTx) {
+                $codes = ($returnTx->details ?? collect())
+                    ->map(fn($d) => $d->equipment?->code)
+                    ->filter()
+                    ->values();
+
+                if ($codes->isEmpty()) {
+                    $codes = ($returnTx->borrowingTransaction?->details ?? collect())
+                        ->map(fn($d) => $d->equipment?->code)
+                        ->filter()
+                        ->values();
+                }
+
+                $visibleCodes = $codes->take(4)->implode(', ');
+                if ($codes->count() > 4) {
+                    $visibleCodes .= ' +';
+                }
+
+                $datePart = $returnTx->return_date?->toDateString();
+                $timePart = $returnTx->return_time ?: '00:00:00';
+                $activityAt = $datePart
+                    ? Carbon::createFromFormat('Y-m-d H:i:s', "{$datePart} {$timePart}", 'Asia/Jakarta')
+                    : null;
+
+                return [
+                    'equipment_codes' => $visibleCodes ?: '-',
+                    'borrower_name' => $returnTx->borrowingTransaction?->borrower?->name ?? '-',
+                    'borrow_date' => $returnTx->return_date?->toIso8601String(),
+                    'borrow_time' => $returnTx->return_time,
+                    'equipment_condition' => $this->resolveReturnCondition($returnTx),
+                    'activity_at' => $activityAt?->toIso8601String()
+                ];
+            });
+
+        return $borrowings
+            ->concat($returns)
+            ->sortByDesc(function ($row) {
+                return $row['activity_at'] ?? '';
+            })
+            ->take($limit)
+            ->values()
+            ->map(function ($row) {
+                unset($row['activity_at']);
+                return $row;
             })
             ->toArray();
     }
@@ -237,21 +297,20 @@ class DashboardService{
 
     private function getWorkerTodayBorrowings(int $userId): array
     {
-        $today = Carbon::today();
-        $transactions = BorrowingTransaction::with(['details.equipment.type', 'returnTransaction'])
+        $transactions = BorrowingTransaction::with(['details.equipment.type'])
             ->where('borrower_id', $userId)
-            ->whereDate('borrow_date', $today)
+            ->where('status', 'borrowed')
             ->latest('borrow_date')
             ->get();
 
         return $transactions->flatMap(function ($tx) {
-            $status = $tx->status === 'returned' ? 'returned' : 'borrowed';
-            return ($tx->details ?? collect())->map(function ($detail) use ($tx, $status) {
+            return ($tx->details ?? collect())->map(function ($detail) use ($tx) {
                 return [
                     'equipment_code' => $detail->equipment?->code,
                     'equipment_type' => $detail->equipment?->type?->name,
                     'borrow_date' => $tx->borrow_date?->toIso8601String(),
-                    'status' => $status
+                    'borrow_time' => $tx->borrow_time,
+                    'status' => 'borrowed'
                 ];
             });
         })->values()->toArray();
@@ -289,21 +348,107 @@ class DashboardService{
     private function getOfficerTodayEquipmentStatus(int $officerId): array
     {
         $today = Carbon::today();
-        $transactions = BorrowingTransaction::with(['details.equipment.type', 'details.equipment.status'])
+
+        $borrowings = BorrowingTransaction::with(['details.equipment', 'borrower'])
             ->where('officer_id', $officerId)
             ->whereDate('borrow_date', $today)
             ->latest('borrow_date')
-            ->get();
+            ->get()
+            ->map(function ($tx) {
+                $codes = ($tx->details ?? collect())
+                    ->map(fn($detail) => $detail->equipment?->code)
+                    ->filter()
+                    ->values();
 
-        return $transactions->flatMap(function ($tx) {
-            return ($tx->details ?? collect())->map(function ($detail) use ($tx) {
+                $visibleCodes = $codes->take(4)->implode(', ');
+                if ($codes->count() > 4) {
+                    $visibleCodes .= ' +';
+                }
+
+                $datePart = $tx->borrow_date?->toDateString();
+                $timePart = $tx->borrow_time ?: '00:00:00';
+                $activityAt = $datePart
+                    ? Carbon::createFromFormat('Y-m-d H:i:s', "{$datePart} {$timePart}", 'Asia/Jakarta')
+                    : null;
+
                 return [
-                    'equipment_code' => $detail->equipment?->code,
-                    'equipment_type' => $detail->equipment?->type?->name,
-                    'status' => $detail->equipment?->status?->status_name,
-                    'borrow_time' => $tx->borrow_date?->toIso8601String()
+                    'equipment_codes' => $visibleCodes ?: '-',
+                    'borrower_name' => $tx->borrower?->name ?? '-',
+                    'borrow_date' => $tx->borrow_date?->toIso8601String(),
+                    'borrow_time' => $tx->borrow_time,
+                    'equipment_condition' => 'borrowed',
+                    'activity_at' => $activityAt?->toIso8601String(),
                 ];
             });
-        })->values()->toArray();
+
+        $returns = ReturnTransaction::with(['borrowingTransaction.borrower', 'details.equipment'])
+            ->where('receiver_officer_id', $officerId)
+            ->whereDate('return_date', $today)
+            ->latest('return_date')
+            ->get()
+            ->map(function ($returnTx) {
+                $codes = ($returnTx->details ?? collect())
+                    ->map(fn($d) => $d->equipment?->code)
+                    ->filter()
+                    ->values();
+
+                if ($codes->isEmpty()) {
+                    $codes = ($returnTx->borrowingTransaction?->details ?? collect())
+                        ->map(fn($d) => $d->equipment?->code)
+                        ->filter()
+                        ->values();
+                }
+
+                $visibleCodes = $codes->take(4)->implode(', ');
+                if ($codes->count() > 4) {
+                    $visibleCodes .= ' +';
+                }
+
+                $datePart = $returnTx->return_date?->toDateString();
+                $timePart = $returnTx->return_time ?: '00:00:00';
+                $activityAt = $datePart
+                    ? Carbon::createFromFormat('Y-m-d H:i:s', "{$datePart} {$timePart}", 'Asia/Jakarta')
+                    : null;
+
+                return [
+                    'equipment_codes' => $visibleCodes ?: '-',
+                    'borrower_name' => $returnTx->borrowingTransaction?->borrower?->name ?? '-',
+                    'borrow_date' => $returnTx->return_date?->toIso8601String(),
+                    'borrow_time' => $returnTx->return_time,
+                    'equipment_condition' => $this->resolveReturnCondition($returnTx),
+                    'activity_at' => $activityAt?->toIso8601String(),
+                ];
+            });
+
+        return $borrowings
+            ->concat($returns)
+            ->sortByDesc(function ($row) {
+                return $row['activity_at'] ?? '';
+            })
+            ->take(10)
+            ->values()
+            ->map(function ($row) {
+                unset($row['activity_at']);
+                return $row;
+            })
+            ->toArray();
+    }
+
+    private function resolveReturnCondition(ReturnTransaction $returnTx): string
+    {
+        $details = $returnTx->details ?? collect();
+        $conditions = $details
+            ->map(fn($detail) => strtolower((string) ($detail->returned_condition ?? '')))
+            ->filter();
+
+        if ($conditions->contains('lost')) {
+            return 'lost';
+        }
+
+        if ($conditions->contains('damaged') || $details->contains(fn($detail) => (bool) ($detail->is_damaged ?? false))) {
+            return 'damaged';
+        }
+
+        return 'returned';
     }
 }

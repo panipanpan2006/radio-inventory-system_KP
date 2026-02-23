@@ -72,8 +72,8 @@
                             <a href="{{ route('users.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('users.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-users"></i>{{ session('locale') === 'en' ? 'Users' : 'Pengguna' }}
                             </a>
-                            <a href="{{ route('reports.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('reports.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
-                                <i class="fas fa-file-alt"></i>{{ $isEn ? 'History & Reports' : 'Riwayat & Laporan' }}
+                            <a href="{{ route('system-logs.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('system-logs.*') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
+                                <i class="fas fa-history"></i>{{ $isEn ? 'System Logs' : 'Log Sistem' }}
                             </a>
                             <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg transition {{ request()->routeIs('notifications.index') ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                                 <i class="fas fa-bell"></i>{{ session('locale') === 'en' ? 'Notifications' : 'Notifikasi' }}

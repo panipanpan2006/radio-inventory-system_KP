@@ -169,7 +169,7 @@
                         <div class="font-medium text-gray-900">${eq.code}</div>
                         <div class="text-xs text-gray-500">${eq.name} • ${eq.type}</div>
                     </div>
-                    <button type="button" class="w-7 h-7 border border-gray-200 rounded-md text-red-600 text-sm hover:bg-white hover:border-gray-300" onclick="removeEquipment(${eq.id})">${isEnglish ? 'Remove' : 'Hapus'}</button>
+                    <button type="button" class="inline-flex items-center justify-center px-3 py-1 border border-red-300 rounded-md text-red-600 text-sm font-medium hover:bg-red-50 hover:border-red-500 transition" onclick="removeEquipment(${eq.id})">${isEnglish ? 'Remove' : 'Hapus'}</button>
                 </div>
             `).join('');
         }
@@ -213,29 +213,22 @@
         );
     });
 
-    function parseWorkerQr(value) {
-        const trimmed = value.trim();
-        if (/^\d{6,20}$/.test(trimmed)) return trimmed;
-        const match = trimmed.match(/^USER-\d+-(\d+)-/i);
-        return match ? match[1] : null;
-    }
-
     function onBorrowScanSuccess(decodedText) {
         if (borrowScanner) borrowScanner.stop();
         scanning = false;
         document.getElementById('scan-label').textContent = isEnglish ? 'Scan Worker QR' : 'Scan QR Pekerja';
-        const nik = parseWorkerQr(decodedText);
         const now = Date.now();
-        if (!nik) {
+        const raw = String(decodedText || '').trim();
+        if (!raw) {
             alert(isEnglish ? 'Invalid QR format.' : 'Format QR tidak valid.');
             return;
         }
-        if (nik === lastScanValue && (now - lastScanAt) < 10000) {
+        if (raw === lastScanValue && (now - lastScanAt) < 10000) {
             return;
         }
-        lastScanValue = nik;
+        lastScanValue = raw;
         lastScanAt = now;
-        axios.get(`/web-api/users/nik/${encodeURIComponent(nik)}`)
+        axios.post('/web-api/users/resolve-qr', { qr_text: raw })
             .then(res => {
                 const user = res.data.data;
                 if (!user.is_active || user.role.name !== 'Pekerja') {

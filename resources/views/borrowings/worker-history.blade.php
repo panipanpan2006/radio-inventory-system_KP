@@ -48,10 +48,19 @@
 
 <script>
     const historyLocale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
-    function formatDateTime(value) {
-        if (!value) return '-';
-        const date = new Date(value);
-        return date.toLocaleString(historyLocale);
+    function formatDateTime(dateValue, timeValue) {
+        if (!dateValue) return '-';
+
+        const date = new Date(`${dateValue}T00:00:00`);
+        const datePart = Number.isNaN(date.getTime())
+            ? dateValue
+            : date.toLocaleDateString(historyLocale);
+
+        const timePart = timeValue
+            ? String(timeValue).slice(0, 8).replace(/:/g, '.')
+            : '-';
+
+        return `${datePart}, ${timePart}`;
     }
 
     function renderHistory(items) {
@@ -78,8 +87,8 @@
                     <div class="text-sm text-gray-700 space-y-2">
                         <div class="flex items-center gap-2">
                             <i class="fas fa-calendar text-blue-500"></i>
-                            <span>${formatDateTime(item.borrow_date)}</span>
-                            ${item.return_date ? `<span class="text-gray-400">-</span><span>${formatDateTime(item.return_date)}</span>` : ''}
+                            <span>${formatDateTime(item.borrow_date, item.borrow_time)}</span>
+                            ${item.return_date ? `<span class="text-gray-400">-</span><span>${formatDateTime(item.return_date, item.return_time)}</span>` : ''}
                         </div>
                         <div class="flex items-center gap-2">
                             <i class="fas fa-stopwatch text-orange-500"></i>

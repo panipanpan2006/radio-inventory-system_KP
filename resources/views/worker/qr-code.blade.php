@@ -8,8 +8,16 @@
     $instructionText = $isEn
         ? 'Show this QR code to the inventory officer when borrowing or returning equipment.'
         : 'Tunjukkan QR Code ini kepada Petugas Inventaris saat meminjam atau mengembalikan alat.';
-    $createdLabel = $isEn ? 'Created' : 'Dibuat';
-    $createdAtText = optional($user?->created_at)->format('d-m-Y H:i') ?? now()->format('d-m-Y H:i');
+    $createdLabel = $isEn ? 'Last Refreshed' : 'Refresh Terakhir';
+    $createdAtText = optional($qrRefreshedAtDisplay ?? $user?->created_at)->format('d-m-Y H:i') ?? now()->format('d-m-Y H:i');
+    $canRefreshQr = $canRefreshQr ?? false;
+    $nextRefreshAtText = $nextRefreshAtText ?? optional($nextRefreshAt ?? null)->format('d-m-Y') ?? now()->startOfMonth()->addMonth()->format('d-m-Y');
+    $nextRefreshNote = $nextRefreshNote ?? ($isEn
+        ? "QR can be refreshed again on 1 ({$nextRefreshAtText})."
+        : "QR akan bisa di refresh lagi pada tanggal 1 ({$nextRefreshAtText}).");
+    $refreshConfirmText = $refreshConfirmText ?? ($isEn
+        ? "Refresh QR now? {$nextRefreshNote}"
+        : "Refresh QR sekarang? {$nextRefreshNote}");
     $logoPath = base_path('Logo_JICT.jpg');
     $logoDataUri = file_exists($logoPath) ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($logoPath)) : null;
     $downloadBaseName = trim((string) ($user?->name ?? 'Worker'));
@@ -399,6 +407,19 @@
         </div>
 
         <div class="mt-6 flex flex-col sm:flex-row gap-3 w-full sm:justify-center">
+            <form method="POST" action="{{ route('worker.qr.refresh') }}" id="workerQrRefreshForm" data-confirm-text="{{ $refreshConfirmText }}" class="inline-flex">
+                @csrf
+                <button type="submit" id="workerQrRefreshButton" @if(!$canRefreshQr) disabled @endif class="inline-flex items-center justify-center px-5 py-2 rounded-lg transition font-medium {{ $canRefreshQr ? 'bg-amber-600 text-white hover:bg-amber-700' : 'bg-amber-100 text-amber-700 cursor-not-allowed' }}">
+                    <span class="inline-flex items-center justify-center mr-2" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 2v6h-6"></path>
+                            <path d="M3 12a9 9 0 0 1 15.55-6.36L21 8"></path>
+                            <path d="M3 22v-6h6"></path>
+                            <path d="M21 12a9 9 0 0 1-15.55 6.36L3 16"></path>
+                        </svg>
+                    </span>{{ $isEn ? 'Refresh QR' : 'Refresh QR' }}
+                </button>
+            </form>
             <button type="button" id="workerQrExportPng" data-fallback-url="{{ route('worker.qr.png') }}" data-download-name="{{ $downloadPngName }}" class="inline-flex items-center justify-center bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition font-medium">
                 <span class="inline-flex items-center justify-center mr-2" aria-hidden="true">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -425,6 +446,30 @@
                 </span>{{ $isEn ? 'Back to Dashboard' : 'Kembali ke Dasbor' }}
             </a>
         </div>
+        <div class="mt-3 text-sm text-center {{ $canRefreshQr ? 'text-amber-700' : 'text-red-600' }}">
+            @if($canRefreshQr)
+                {{ $isEn ? 'Note:' : 'Catatan:' }} <strong>{{ $nextRefreshNote }}</strong>
+            @else
+                {{ $isEn ? 'You already refreshed this month.' : 'Anda sudah melakukan refresh bulan ini.' }} <strong>{{ $nextRefreshNote }}</strong>
+            @endif
+        </div>
+    </div>
+</div>
+
+<div id="workerQrConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" aria-hidden="true">
+    <div id="workerQrConfirmBackdrop" class="absolute inset-0 bg-black/40"></div>
+    <div class="relative w-full max-w-md rounded-xl bg-white shadow-xl border border-gray-200 p-5">
+        <div class="text-base text-gray-800 leading-relaxed" id="workerQrConfirmMessage">
+            {{ $refreshConfirmText }}
+        </div>
+        <div class="mt-5 flex items-center justify-end gap-2">
+            <button type="button" id="workerQrConfirmCancel" class="inline-flex items-center justify-center bg-white text-gray-700 px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 transition font-medium">
+                {{ $isEn ? 'Cancel' : 'Batal' }}
+            </button>
+            <button type="button" id="workerQrConfirmSubmit" class="inline-flex items-center justify-center bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 transition font-medium">
+                {{ $isEn ? 'Confirm' : 'Konfirmasi' }}
+            </button>
+        </div>
     </div>
 </div>
 
@@ -435,9 +480,79 @@
         var exportButton = document.getElementById('workerQrExportPng');
         var exportPdfButton = document.getElementById('workerQrExportPdf');
         var card = document.getElementById('workerQrCard');
+        var refreshForm = document.getElementById('workerQrRefreshForm');
+        var refreshButton = document.getElementById('workerQrRefreshButton');
+        var confirmModal = document.getElementById('workerQrConfirmModal');
+        var confirmBackdrop = document.getElementById('workerQrConfirmBackdrop');
+        var confirmCancel = document.getElementById('workerQrConfirmCancel');
+        var confirmSubmit = document.getElementById('workerQrConfirmSubmit');
+        var confirmMessage = document.getElementById('workerQrConfirmMessage');
+        var isConfirmedSubmit = false;
         if (!card || (!exportButton && !exportPdfButton)) {
             return;
         }
+
+        function openConfirmModal(message) {
+            if (!confirmModal) {
+                return;
+            }
+            if (confirmMessage) {
+                confirmMessage.textContent = message;
+            }
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+            confirmModal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeConfirmModal() {
+            if (!confirmModal) {
+                return;
+            }
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+            confirmModal.setAttribute('aria-hidden', 'true');
+        }
+
+        if (refreshForm) {
+            refreshForm.addEventListener('submit', function (event) {
+                if (isConfirmedSubmit) {
+                    return;
+                }
+
+                if (refreshButton && refreshButton.disabled) {
+                    event.preventDefault();
+                    return;
+                }
+
+                event.preventDefault();
+                var confirmText = refreshForm.getAttribute('data-confirm-text') || '{{ $refreshConfirmText }}';
+                openConfirmModal(confirmText);
+            });
+        }
+
+        if (confirmBackdrop) {
+            confirmBackdrop.addEventListener('click', closeConfirmModal);
+        }
+
+        if (confirmCancel) {
+            confirmCancel.addEventListener('click', closeConfirmModal);
+        }
+
+        if (confirmSubmit) {
+            confirmSubmit.addEventListener('click', function () {
+                isConfirmedSubmit = true;
+                closeConfirmModal();
+                if (refreshForm) {
+                    refreshForm.submit();
+                }
+            });
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeConfirmModal();
+            }
+        });
 
         function waitForImages(root) {
             var images = Array.prototype.slice.call(root.querySelectorAll('img'));

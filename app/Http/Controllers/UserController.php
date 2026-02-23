@@ -35,27 +35,45 @@ class UserController extends Controller{
 
     public function activeActivity(): JsonResponse
     {
+        $hasLastActivity = Schema::hasColumn('users', 'last_activity');
+
         $transactions = BorrowingTransaction::active()
-            ->with(['borrower.role', 'officer.role', 'details.equipment'])
+            ->with([
+                'borrower' => function ($q) use ($hasLastActivity) {
+                    $columns = ['id', 'name', 'phone', 'role_id'];
+                    if ($hasLastActivity) {
+                        $columns[] = 'last_activity';
+                    }
+                    $q->select($columns);
+                },
+                'borrower.role:id,name',
+                'officer' => function ($q) use ($hasLastActivity) {
+                    $columns = ['id', 'name', 'phone', 'role_id'];
+                    if ($hasLastActivity) {
+                        $columns[] = 'last_activity';
+                    }
+                    $q->select($columns);
+                },
+                'officer.role:id,name'
+            ])
+            ->select(['id', 'transaction_code', 'borrow_date', 'expected_return_date', 'status', 'borrower_id', 'officer_id'])
             ->latest('borrow_date')
             ->get();
 
         $activeWorkers = [];
         $activeOfficers = [];
 
-        $activeTransactions = $transactions->map(function ($tx) use (&$activeWorkers, &$activeOfficers) {
+        $activeTransactions = $transactions->map(function ($tx) use (&$activeWorkers, &$activeOfficers, $hasLastActivity) {
             $borrower = $tx->borrower;
             $officer = $tx->officer;
-            $hasLastActivity = Schema::hasColumn('users', 'last_activity');
-
             if ($borrower) {
                 $activeWorkers[$borrower->id] = [
                     'id' => $borrower->id,
                     'name' => $borrower->name,
                     'role' => $borrower->role?->name,
                     'phone' => $borrower->phone,
-                    'last_activity' => ($hasLastActivity && !empty($borrower->last_activity))
-                        ? Carbon::createFromTimestamp((int) $borrower->last_activity)->toIso8601String()
+                    'last_activity' => $hasLastActivity
+                        ? $this->normalizeLastActivity($borrower->last_activity)
                         : null
                 ];
             }
@@ -66,21 +84,11 @@ class UserController extends Controller{
                     'name' => $officer->name,
                     'role' => $officer->role?->name,
                     'phone' => $officer->phone,
-                    'last_activity' => ($hasLastActivity && !empty($officer->last_activity))
-                        ? Carbon::createFromTimestamp((int) $officer->last_activity)->toIso8601String()
+                    'last_activity' => $hasLastActivity
+                        ? $this->normalizeLastActivity($officer->last_activity)
                         : null
                 ];
             }
-
-            $equipmentCodes = ($tx->details ?? collect())
-                ->map(fn($d) => $d->equipment?->code)
-                ->filter()
-                ->implode(', ');
-
-            $equipmentNames = ($tx->details ?? collect())
-                ->map(fn($d) => $d->equipment?->name)
-                ->filter()
-                ->implode(', ');
 
             return [
                 'id' => $tx->id,
@@ -97,9 +105,7 @@ class UserController extends Controller{
                     'id' => $officer->id,
                     'name' => $officer->name,
                     'role' => $officer->role?->name
-                ] : null,
-                'equipment_codes' => $equipmentCodes,
-                'equipment_names' => $equipmentNames
+                ] : null
             ];
         })->toArray();
 
@@ -114,13 +120,47 @@ class UserController extends Controller{
         ]);
     }
 
+    private function normalizeLastActivity($value): ?string
+    {
+        if ($value === null || $value === '' || $value === 0 || $value === '0') {
+            return null;
+        }
+
+        if (is_numeric($value)) {
+            $timestamp = (int) $value;
+
+            if ($timestamp > 1000000000000) {
+                $timestamp = (int) floor($timestamp / 1000);
+            }
+
+            if ($timestamp <= 0) {
+                return null;
+            }
+
+            return Carbon::createFromTimestamp($timestamp)->toIso8601String();
+        }
+
+        try {
+            return Carbon::parse((string) $value)->toIso8601String();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     public function activityUsers(Request $request): JsonResponse
     {
+        $hasLastActivity = Schema::hasColumn('users', 'last_activity');
         $search = trim((string) $request->query('search', ''));
         $role = trim((string) $request->query('role', ''));
         $perPage = $request->query('per_page', '10');
 
-        $query = User::with('role')
+        $userColumns = ['id', 'name', 'nik', 'phone', 'is_active', 'role_id'];
+        if ($hasLastActivity) {
+            $userColumns[] = 'last_activity';
+        }
+
+        $query = User::with('role:id,name')
+            ->select($userColumns)
             ->whereHas('role', function ($q) {
                 $q->whereIn('name', ['Petugas', 'Pekerja']);
             });
@@ -194,6 +234,104 @@ class UserController extends Controller{
             return response()->json([
                 'success' => false,
                 'message' => 'Pengguna tidak ditemukan'
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $user
+        ]);
+    }
+
+    public function resolveWorkerQr(Request $request): JsonResponse
+    {
+        $raw = trim((string) $request->input('qr_text', ''));
+        if ($raw === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'qr_text wajib diisi'
+            ], 422);
+        }
+
+        $workerBaseQuery = function () {
+            return \App\Models\User::with('role')
+                ->where('is_active', true)
+                ->whereHas('role', fn($q) => $q->where('name', 'Pekerja'));
+        };
+
+        $nikCandidates = [];
+        $idCandidate = null;
+
+        if (preg_match('/^\d{6,30}$/', $raw)) {
+            $nikCandidates[] = $raw;
+        }
+
+        if (stripos($raw, 'USER-') === 0) {
+            $parts = explode('-', $raw, 4);
+            if (count($parts) >= 3) {
+                if (isset($parts[1]) && ctype_digit((string) $parts[1])) {
+                    $idCandidate = (int) $parts[1];
+                }
+                if (!empty($parts[2])) {
+                    $nikCandidates[] = trim((string) $parts[2]);
+                }
+            }
+        }
+
+        if (str_starts_with($raw, '{') && str_ends_with($raw, '}')) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $jsonNik = trim((string) ($decoded['nik'] ?? ''));
+                if ($jsonNik !== '') {
+                    $nikCandidates[] = $jsonNik;
+                }
+                $jsonId = $decoded['id'] ?? null;
+                if ($idCandidate === null && is_numeric($jsonId)) {
+                    $idCandidate = (int) $jsonId;
+                }
+            }
+        }
+
+        $parsedUrl = parse_url($raw);
+        if (!empty($parsedUrl['query'])) {
+            parse_str($parsedUrl['query'], $queryParams);
+            $urlNik = trim((string) ($queryParams['nik'] ?? ''));
+            if ($urlNik !== '') {
+                $nikCandidates[] = $urlNik;
+            }
+        }
+
+        $nikCandidates = array_values(array_unique(array_filter($nikCandidates, fn($nik) => $nik !== '')));
+
+        $user = null;
+
+        if ($idCandidate !== null && $idCandidate > 0) {
+            $user = $workerBaseQuery()->where('id', $idCandidate)->first();
+        }
+
+        if (!$user && !empty($nikCandidates)) {
+            $user = $workerBaseQuery()->whereIn('nik', $nikCandidates)->first();
+        }
+
+        if (!$user) {
+            $user = $workerBaseQuery()->where('qr_code_data', $raw)->first();
+        }
+
+        if (!$user && !empty($nikCandidates)) {
+            foreach ($nikCandidates as $candidateNik) {
+                $user = $workerBaseQuery()
+                    ->where('qr_code_data', 'like', 'USER-%-' . $candidateNik . '-%')
+                    ->first();
+                if ($user) {
+                    break;
+                }
+            }
+        }
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'QR pekerja tidak valid atau tidak ditemukan'
             ], 404);
         }
 
@@ -301,11 +439,136 @@ class UserController extends Controller{
         $user = Auth::user();
         if ($user && empty($user->qr_code_path)) {
             $user->generateQRCode();
+            $user->refresh();
         }
 
+        $canRefreshQr = $this->canRefreshWorkerQr($user);
+        $nextRefreshAt = $this->nextWorkerQrRefreshDate($user);
+        $nextRefreshAtText = $this->getNextRefreshDateText($nextRefreshAt);
+        $nextRefreshNote = $this->buildRefreshNextNote($nextRefreshAtText);
+        $refreshConfirmText = $this->buildRefreshConfirmText($nextRefreshNote);
+        $qrRefreshedAtDisplay = $this->resolveLastQrRefreshAt($user);
+
         return view('worker.qr-code', [
-            'user' => $user
+            'user' => $user,
+            'canRefreshQr' => $canRefreshQr,
+            'nextRefreshAt' => $nextRefreshAt,
+            'nextRefreshAtText' => $nextRefreshAtText,
+            'nextRefreshNote' => $nextRefreshNote,
+            'refreshConfirmText' => $refreshConfirmText,
+            'qrRefreshedAtDisplay' => $qrRefreshedAtDisplay
         ]);
+    }
+
+    public function refreshWorkerQrCode()
+    {
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $nextRefreshAt = $this->nextWorkerQrRefreshDate($user);
+        $nextRefreshAtText = $this->getNextRefreshDateText($nextRefreshAt);
+        $nextRefreshNote = $this->buildRefreshNextNote($nextRefreshAtText);
+
+        if (!$this->canRefreshWorkerQr($user)) {
+            $message = session('locale') === 'en'
+                ? "QR cannot be refreshed now. {$nextRefreshNote}"
+                : "QR tidak bisa di-refresh sekarang. {$nextRefreshNote}";
+
+            return redirect()->route('worker.qr')->with('error', $message);
+        }
+
+        if (!empty($user->qr_code_path) && Storage::disk('public')->exists($user->qr_code_path)) {
+            Storage::disk('public')->delete($user->qr_code_path);
+        }
+
+        $result = $user->generateQRCode();
+        if (!($result['success'] ?? false)) {
+            $message = session('locale') === 'en'
+                ? 'Failed to refresh QR Code. Please try again.'
+                : 'Gagal refresh QR Code. Silakan coba lagi.';
+
+            return redirect()->route('worker.qr')->with('error', $message);
+        }
+
+        $message = session('locale') === 'en'
+            ? "QR Code refreshed successfully. {$nextRefreshNote}"
+            : "QR Code berhasil diperbarui. {$nextRefreshNote}";
+
+        return redirect()->route('worker.qr')->with('success', $message);
+    }
+
+    private function canRefreshWorkerQr(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        $lastRefresh = $this->resolveLastQrRefreshAt($user);
+        if (!$lastRefresh) {
+            return true;
+        }
+        return !$lastRefresh->isSameMonth(now());
+    }
+
+    private function nextWorkerQrRefreshDate(?User $user): ?Carbon
+    {
+        if (!$user) {
+            return null;
+        }
+
+        $lastRefresh = $this->resolveLastQrRefreshAt($user);
+        if (!$lastRefresh) {
+            return now()->startOfMonth()->addMonth();
+        }
+        if (!$lastRefresh->isSameMonth(now())) {
+            return now()->startOfMonth()->addMonth();
+        }
+
+        return $lastRefresh->copy()->startOfMonth()->addMonth();
+    }
+
+    private function resolveLastQrRefreshAt(?User $user): ?Carbon
+    {
+        if (!$user) {
+            return null;
+        }
+
+        if (Schema::hasColumn('users', 'qr_refreshed_at') && !empty($user->qr_refreshed_at)) {
+            return Carbon::parse($user->qr_refreshed_at);
+        }
+
+        $qrData = (string) ($user->qr_code_data ?? '');
+        if (preg_match('/-QR(\d{14})$/', $qrData, $matches) === 1) {
+            try {
+                return Carbon::createFromFormat('YmdHis', $matches[1]);
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private function getNextRefreshDateText(?Carbon $nextRefreshAt): string
+    {
+        return ($nextRefreshAt ?? now()->startOfMonth()->addMonth())->format('d-m-Y');
+    }
+
+    private function buildRefreshNextNote(string $nextRefreshAtText): string
+    {
+        return session('locale') === 'en'
+            ? "QR can be refreshed again on 1 ({$nextRefreshAtText})."
+            : "QR akan bisa di refresh lagi pada tanggal 1 ({$nextRefreshAtText}).";
+    }
+
+    private function buildRefreshConfirmText(string $nextRefreshNote): string
+    {
+        return session('locale') === 'en'
+            ? "Refresh QR now? {$nextRefreshNote}"
+            : "Refresh QR sekarang? {$nextRefreshNote}";
     }
 
     public function downloadWorkerQrPng()
@@ -337,7 +600,7 @@ class UserController extends Controller{
 
         return response()->streamDownload(function () use ($canvas) {
             imagepng($canvas);
-            imagedestroy($canvas);
+            $this->destroyImageIfNeeded($canvas);
         }, $downloadFileName, [
             'Content-Type' => 'image/png'
         ]);
@@ -369,7 +632,7 @@ class UserController extends Controller{
         ob_start();
         imagepng($canvas);
         $pngBinary = (string) ob_get_clean();
-        imagedestroy($canvas);
+        $this->destroyImageIfNeeded($canvas);
 
         $cardImageDataUri = 'data:image/png;base64,' . base64_encode($pngBinary);
 
@@ -477,7 +740,7 @@ class UserController extends Controller{
             $logoX = $badgeX + (int) floor(($badgeW - $logoTargetW) / 2);
             $logoY = $badgeY + (int) floor(($badgeH - $logoTargetH) / 2);
             imagecopyresampled($canvas, $logo, $logoX, $logoY, 0, 0, $logoTargetW, $logoTargetH, $logoW, $logoH);
-            imagedestroy($logo);
+            $this->destroyImageIfNeeded($logo);
         } else {
             imagettftext($canvas, 36, 0, $badgeX + 48, $badgeY + 76, $dark, $fontPath, 'JICT');
         }
@@ -493,10 +756,13 @@ class UserController extends Controller{
         $qrX = $qrBoxX + (int) floor(($qrBoxW - $qrTarget) / 2);
         $qrY = $qrBoxY + (int) floor(($qrBoxH - $qrTarget) / 2);
         $this->copyRoundedImage($canvas, $qr, $qrX, $qrY, $qrTarget, $qrTarget, 32);
-        imagedestroy($qr);
+        $this->destroyImageIfNeeded($qr);
 
-        $createdLabel = app()->getLocale() === 'en' ? 'Created' : 'Dibuat';
-        $createdAt = $user->created_at ? $user->created_at->format('d-m-Y H:i') : now()->format('d-m-Y H:i');
+        $createdLabel = app()->getLocale() === 'en' ? 'Last Refreshed' : 'Refresh Terakhir';
+        $lastRefreshAt = $this->resolveLastQrRefreshAt($user);
+        $createdAt = ($lastRefreshAt ?? $user->created_at)
+            ? ($lastRefreshAt ?? $user->created_at)->format('d-m-Y H:i')
+            : now()->format('d-m-Y H:i');
         $createdText = "{$createdLabel} {$createdAt}";
         $createdSize = $this->fitSingleLineFontSize($createdText, $fontPath, 32, 24, $qrBoxW);
         $createdBox = imagettfbbox($createdSize, 0, $fontPath, $createdText);
@@ -954,6 +1220,11 @@ class UserController extends Controller{
 
         imagealphablending($destination, true);
         imagecopy($destination, $temp, $x, $y, 0, 0, $targetWidth, $targetHeight);
-        imagedestroy($temp);
+        $this->destroyImageIfNeeded($temp);
+    }
+
+    private function destroyImageIfNeeded(&$image): void
+    {
+        $image = null;
     }
 }

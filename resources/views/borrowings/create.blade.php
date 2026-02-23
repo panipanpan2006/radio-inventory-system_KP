@@ -187,8 +187,12 @@
         if (borrowScanner) {
             borrowScanner.stop();
         }
-        const nik = decodedText.trim();
-        axios.get(`/web-api/users/nik/${encodeURIComponent(nik)}`)
+        const raw = String(decodedText || '').trim();
+        if (!raw) {
+            alert('{{ session('locale') === 'en' ? 'Invalid QR format.' : 'Format QR tidak valid.' }}');
+            return;
+        }
+        axios.post('/web-api/users/resolve-qr', { qr_text: raw })
             .then(res => {
                 const user = res.data.data;
                 if (!user.is_active || user.role.name !== 'Pekerja') {
