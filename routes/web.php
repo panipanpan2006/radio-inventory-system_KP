@@ -210,7 +210,6 @@ Route::middleware(['auth', 'log.activity', 'ip.restrict'])->group(function () {
         Route::put('/users/{id}', [UserController::class, 'updateWeb'])->whereNumber('id')->name('users.update');
         Route::post('/users/{id}/activate', [UserController::class, 'activateUser'])
             ->whereNumber('id')
-            ->middleware('password.confirm')
             ->name('users.activate');
     });
 

@@ -45,6 +45,18 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const locale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
+        const mapConditionLabel = (condition) => {
+            const map = {
+                borrowed: 'Dipinjam',
+                returned: 'Dikembalikan',
+                damaged: 'Rusak',
+                lost: 'Hilang',
+                not_returned: 'Belum Dikembalikan',
+            };
+            const normalized = String(condition || '').toLowerCase();
+            return map[normalized] || condition || '-';
+        };
+
         axios.get('/web-api/dashboard')
             .then(response => {
                 const data = response.data.data;
@@ -57,7 +69,7 @@
                     <tr class="border-b border-gray-100 hover:bg-gray-50">
                         <td class="py-2 px-3 text-gray-900 font-medium">${row.equipment_codes || '-'}</td>
                         <td class="py-2 px-3 text-gray-600">${row.borrower_name || '-'}</td>
-                        <td class="py-2 px-3 text-gray-600">${row.equipment_condition || '-'}</td>
+                        <td class="py-2 px-3 text-gray-600">${mapConditionLabel(row.equipment_condition)}</td>
                         <td class="py-2 px-3 text-gray-600">${timeText}</td>
                     </tr>
                 `;

@@ -12,6 +12,20 @@ class UserService{
             $query->where('role_id', $filters['role_id']);
         }
 
+        if (!empty($filters['role_name'])) {
+            $roleName = trim((string) $filters['role_name']);
+            $query->whereHas('role', function ($q) use ($roleName) {
+                $q->where('name', $roleName);
+            });
+        }
+
+        if (!empty($filters['role'])) {
+            $roleName = trim((string) $filters['role']);
+            $query->whereHas('role', function ($q) use ($roleName) {
+                $q->where('name', $roleName);
+            });
+        }
+
         if (array_key_exists('is_active', $filters) && $filters['is_active'] !== null && $filters['is_active'] !== '') {
             $query->where('is_active', (bool) $filters['is_active']);
         }
@@ -77,7 +91,8 @@ class UserService{
                 'email' => $data['email'] ?? $user->email,
                 'role_id' => $data['role_id'] ?? $user->role_id,
                 'phone' => $data['phone'] ?? $user->phone,
-                'profile_photo_path' => $data['profile_photo_path'] ?? $user->profile_photo_path
+                'profile_photo_path' => $data['profile_photo_path'] ?? $user->profile_photo_path,
+                'custom_qr_path' => $data['custom_qr_path'] ?? $user->custom_qr_path
             ];
 
             // Update is_active if provided

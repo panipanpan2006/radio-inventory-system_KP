@@ -96,7 +96,18 @@
     const emptyFileLabel = isEnglish ? 'No file chosen' : 'Belum ada file';
     const filesSelectedLabel = isEnglish ? 'files selected' : 'file dipilih';
     const borrowingId = document.getElementById('borrowing_transaction_id').value;
+    const selectedEquipmentId = @json($selectedEquipmentId ?? null);
+    const selectedEquipmentIdsRaw = @json($selectedEquipmentIds ?? null);
+    const selectedEquipmentIds = String(selectedEquipmentIdsRaw || '')
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean);
+    const hasSelectedEquipmentIds = selectedEquipmentIds.length > 0;
     const borrowingData = @json($borrowing);
+    const workerOptions = @json($workers->map(fn($worker) => ['id' => $worker->id, 'name' => $worker->name, 'nik' => $worker->nik])->values());
+    const transferSearchPlaceholder = isEnglish ? 'Search worker name or NIK...' : 'Cari nama pekerja atau NIK...';
+    const transferNoResultText = isEnglish ? 'No worker found.' : 'Pekerja tidak ditemukan.';
+    const transferSelectText = isEnglish ? '-- Select Replacement Worker --' : '-- Pilih Pekerja Pengganti --';
     const itemsContainer = document.getElementById('items-container');
     const lostForm = document.getElementById('lost-form');
     const lostItemsList = document.getElementById('lost-items-list');
@@ -122,10 +133,10 @@
                     <label class="block text-sm font-medium text-gray-700 mb-2">${isEnglish ? 'Condition' : 'Kondisi'}</label>
                     <select name="items[${eq.id}][condition]" class="condition-select w-full px-3 py-2 border border-gray-300 rounded-lg" required>
                         <option value="">${isEnglish ? '-- Select Condition --' : '-- Pilih Kondisi --'}</option>
-                        <option value="good">${isEnglish ? 'Good' : 'Baik'}</option>
+                        <option value="returned">${isEnglish ? 'Returned' : 'Dikembalikan'}</option>
                         <option value="damaged">${isEnglish ? 'Damaged' : 'Rusak'}</option>
                         <option value="lost">${isEnglish ? 'Lost' : 'Hilang'}</option>
-                        <option value="other">${isEnglish ? 'Other' : 'Lainnya'}</option>
+                        <option value="not_returned">${isEnglish ? 'Not Returned' : 'Belum Dikembalikan'}</option>
                     </select>
                 </div>
             </div>
@@ -146,44 +157,165 @@
                 </div>
             </div>
 
-            <div class="other-fields hidden mt-4">
-                <label class="block text-sm font-medium text-gray-700 mb-2">${isEnglish ? 'Condition Notes *' : 'Keterangan Kondisi *'}</label>
-                <textarea rows="3" class="other-desc w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="${isEnglish ? 'Write condition notes...' : 'Tuliskan keterangan kondisi...'}"></textarea>
+            <div class="pending-fields hidden mt-4 space-y-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">${isEnglish ? 'Equipment Transfer *' : 'Perpindahan Alat *'}</label>
+                    <div class="transfer-user-picker relative">
+                        <input type="hidden" class="transfer-user" name="items[${eq.id}][transfer_to_user_id]" value="">
+                        <button type="button" class="transfer-user-trigger w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-left flex items-center justify-between gap-3">
+                            <span class="transfer-user-label text-gray-500">${transferSelectText}</span>
+                            <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
+                        </button>
+                        <div class="transfer-user-panel hidden absolute z-20 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg overflow-hidden">
+                            <div class="p-2 border-b border-gray-200">
+                                <input type="text" class="transfer-user-search w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="${transferSearchPlaceholder}">
+                            </div>
+                            <div class="transfer-user-options overflow-y-auto" style="max-height: 220px;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">${isEnglish ? 'Current Location *' : 'Lokasi *'}</label>
+                    <input type="text" class="transfer-location w-full px-4 py-2 border border-gray-300 rounded-lg" name="items[${eq.id}][transfer_location]" placeholder="${isEnglish ? 'Enter the latest equipment location...' : 'Masukkan lokasi terakhir alat...'}">
+                </div>
             </div>
         `;
 
         const conditionSelect = wrapper.querySelector('.condition-select');
         const damageFields = wrapper.querySelector('.damage-fields');
-        const otherFields = wrapper.querySelector('.other-fields');
+        const pendingFields = wrapper.querySelector('.pending-fields');
         const damageDesc = wrapper.querySelector('.damage-desc');
-        const otherDesc = wrapper.querySelector('.other-desc');
         const descInput = wrapper.querySelector('.desc-input');
         const damagePhotos = wrapper.querySelector('.damage-photos');
         const damageFilename = wrapper.querySelector('.damage-filename');
+        const transferUser = wrapper.querySelector('.transfer-user');
+        const transferUserTrigger = wrapper.querySelector('.transfer-user-trigger');
+        const transferUserPanel = wrapper.querySelector('.transfer-user-panel');
+        const transferUserLabel = wrapper.querySelector('.transfer-user-label');
+        const transferUserSearch = wrapper.querySelector('.transfer-user-search');
+        const transferUserOptions = wrapper.querySelector('.transfer-user-options');
+        const transferLocation = wrapper.querySelector('.transfer-location');
 
         const syncDesc = (value) => {
             descInput.value = value || '';
         };
 
+        const closeTransferPanel = () => {
+            transferUserPanel.classList.add('hidden');
+            transferUserTrigger.querySelector('i')?.classList.remove('rotate-180');
+        };
+
+        const openTransferPanel = () => {
+            transferUserPanel.classList.remove('hidden');
+            transferUserTrigger.querySelector('i')?.classList.add('rotate-180');
+            transferUserSearch.focus();
+        };
+
+        const setTransferUser = (worker) => {
+            if (!worker) {
+                transferUser.value = '';
+                transferUserLabel.textContent = transferSelectText;
+                transferUserLabel.classList.add('text-gray-500');
+                transferUserLabel.classList.remove('text-gray-900');
+                return;
+            }
+
+            transferUser.value = worker.id;
+            transferUserLabel.textContent = `${worker.name || '-'}${worker.nik ? ` - ${worker.nik}` : ''}`;
+            transferUserLabel.classList.remove('text-gray-500');
+            transferUserLabel.classList.add('text-gray-900');
+        };
+
+        const renderTransferUserOptions = (keyword = '') => {
+            transferUserOptions.innerHTML = '';
+
+            const normalizedKeyword = keyword.trim().toLowerCase();
+            const filteredWorkers = workerOptions.filter(worker => {
+                const workerName = String(worker.name || '').toLowerCase();
+                const workerNik = String(worker.nik || '').toLowerCase();
+                return !normalizedKeyword || workerName.includes(normalizedKeyword) || workerNik.includes(normalizedKeyword);
+            });
+
+            if (!filteredWorkers.length) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'px-4 py-3 text-sm text-gray-500';
+                emptyState.textContent = transferNoResultText;
+                transferUserOptions.appendChild(emptyState);
+                return;
+            }
+
+            filteredWorkers.forEach(worker => {
+                const optionButton = document.createElement('button');
+                optionButton.type = 'button';
+                optionButton.className = 'w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center justify-between gap-4 border-b border-gray-100 last:border-b-0';
+                optionButton.dataset.workerId = String(worker.id);
+
+                const nameEl = document.createElement('span');
+                nameEl.className = 'text-sm font-medium text-gray-900 truncate';
+                nameEl.textContent = worker.name || '-';
+
+                const nikEl = document.createElement('span');
+                nikEl.className = 'text-xs text-gray-500';
+                nikEl.textContent = worker.nik || '-';
+
+                optionButton.appendChild(nameEl);
+                optionButton.appendChild(nikEl);
+
+                optionButton.addEventListener('click', () => {
+                    setTransferUser(worker);
+                    closeTransferPanel();
+                });
+
+                transferUserOptions.appendChild(optionButton);
+            });
+        };
+
+        setTransferUser(null);
+        renderTransferUserOptions();
+
+        transferUserTrigger.addEventListener('click', () => {
+            const isOpen = !transferUserPanel.classList.contains('hidden');
+            if (isOpen) {
+                closeTransferPanel();
+                return;
+            }
+            renderTransferUserOptions(transferUserSearch.value || '');
+            openTransferPanel();
+        });
+
+        transferUserSearch.addEventListener('input', (event) => {
+            renderTransferUserOptions(event.target.value || '');
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!wrapper.contains(event.target)) {
+                closeTransferPanel();
+            }
+        });
+
         damageDesc.addEventListener('input', (e) => syncDesc(e.target.value));
-        otherDesc.addEventListener('input', (e) => syncDesc(e.target.value));
 
         conditionSelect.addEventListener('change', () => {
             damageFields.classList.add('hidden');
-            otherFields.classList.add('hidden');
+            pendingFields.classList.add('hidden');
             damagePhotos.required = false;
             damageDesc.required = false;
-            otherDesc.required = false;
+            transferUser.required = false;
+            transferLocation.required = false;
             syncDesc('');
+            transferUserSearch.value = '';
 
             if (conditionSelect.value === 'damaged') {
                 damageFields.classList.remove('hidden');
                 damagePhotos.required = true;
                 damageDesc.required = true;
             }
-            if (conditionSelect.value === 'other') {
-                otherFields.classList.remove('hidden');
-                otherDesc.required = true;
+            if (conditionSelect.value === 'not_returned') {
+                pendingFields.classList.remove('hidden');
+                transferUser.required = true;
+                transferLocation.required = true;
+            } else {
+                setTransferUser(null);
             }
 
             updateLostForm();
@@ -275,9 +407,18 @@
         document.getElementById('tx-date').textContent = formatBorrowDate(tx.borrow_date, tx.borrow_time);
         document.getElementById('tx-officer').textContent = tx.officer?.name || '-';
 
-        const details = tx.details || [];
+        const details = (tx.details || []).filter(detail => {
+            const eqId = String(detail?.equipment?.id || detail?.equipment_id || '');
+            if (hasSelectedEquipmentIds) {
+                return selectedEquipmentIds.includes(eqId);
+            }
+            if (!selectedEquipmentId) {
+                return true;
+            }
+            return String(eqId) === String(selectedEquipmentId);
+        });
         if (!details.length) {
-            itemsContainer.innerHTML = `<div class="bg-white rounded-lg shadow p-6 text-sm text-gray-500">${isEnglish ? 'No equipment found in this transaction.' : 'Tidak ada alat pada transaksi ini.'}</div>`;
+            itemsContainer.innerHTML = `<div class="bg-white rounded-lg shadow p-6 text-sm text-gray-500">${isEnglish ? 'No selected equipment found in this transaction.' : 'Alat yang dipilih tidak ditemukan pada transaksi ini.'}</div>`;
         } else {
             details.forEach(detail => {
                 itemsContainer.appendChild(createItemCard(detail));
@@ -300,9 +441,18 @@
                 document.getElementById('tx-date').textContent = formatBorrowDate(tx.borrow_date, tx.borrow_time);
                 document.getElementById('tx-officer').textContent = tx.officer?.name || '-';
 
-                const details = tx.details || [];
+                const details = (tx.details || []).filter(detail => {
+                    const eqId = String(detail?.equipment?.id || detail?.equipment_id || '');
+                    if (hasSelectedEquipmentIds) {
+                        return selectedEquipmentIds.includes(eqId);
+                    }
+                    if (!selectedEquipmentId) {
+                        return true;
+                    }
+                    return String(eqId) === String(selectedEquipmentId);
+                });
                 if (!details.length) {
-                    itemsContainer.innerHTML = `<div class="bg-white rounded-lg shadow p-6 text-sm text-gray-500">${isEnglish ? 'No equipment found in this transaction.' : 'Tidak ada alat pada transaksi ini.'}</div>`;
+                    itemsContainer.innerHTML = `<div class="bg-white rounded-lg shadow p-6 text-sm text-gray-500">${isEnglish ? 'No selected equipment found in this transaction.' : 'Alat yang dipilih tidak ditemukan pada transaksi ini.'}</div>`;
                     return;
                 }
 

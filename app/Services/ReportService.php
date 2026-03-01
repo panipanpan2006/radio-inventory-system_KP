@@ -187,10 +187,14 @@ class ReportService{
             $query->whereDate('return_date', '<=', $endDate);
         }
 
-        $rows = $query->latest('return_date')->get()->map(function ($tx, $index) {
+        $rows = $query->latest('return_date')->get()->map(function ($tx, $index) use ($isEn) {
             $details = $tx->details ?? collect();
             $equipmentCodes = $details->map(fn($d) => $d->equipment?->code)->filter()->implode(', ');
-            $condition = $details->map(fn($d) => $d->returned_condition)->filter()->implode(', ');
+            $condition = $details
+                ->map(fn($d) => $this->getReturnConditionLabel($d->returned_condition, $isEn))
+                ->filter()
+                ->unique()
+                ->implode(', ');
             $returnTime = $tx->return_time;
             $returnTime = $returnTime ? substr((string) $returnTime, 0, 8) : (optional($tx->return_date)->format('H:i:s') ?? '-');
 
@@ -219,6 +223,30 @@ class ReportService{
             ],
             'rows' => $rows
         ];
+    }
+
+    private function normalizeReturnCondition(?string $condition): ?string
+    {
+        return match ($condition) {
+            'good', 'returned' => 'returned',
+            'damaged' => 'damaged',
+            'lost' => 'lost',
+            'other', 'not_returned' => 'not_returned',
+            default => null,
+        };
+    }
+
+    private function getReturnConditionLabel(?string $condition, bool $isEn): string
+    {
+        $normalized = $this->normalizeReturnCondition($condition);
+
+        return match ($normalized) {
+            'returned' => 'Dikembalikan',
+            'damaged' => 'Rusak',
+            'lost' => 'Hilang',
+            'not_returned' => 'Belum Dikembalikan',
+            default => '-',
+        };
     }
 
     private function buildInventoryReport(array $filters, $isEn): array

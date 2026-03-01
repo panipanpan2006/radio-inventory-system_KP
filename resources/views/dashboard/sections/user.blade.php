@@ -85,8 +85,8 @@
                 const rows = data.worker_today_borrowings || [];
                 const eqHtml = rows.map(eq => {
                     const statusText = eq.status === 'returned'
-                        ? '{{ session('locale') === 'en' ? 'Returned' : 'Dikembalikan' }}'
-                        : '{{ session('locale') === 'en' ? 'Borrowed' : 'Dipinjam' }}';
+                        ? 'Dikembalikan'
+                        : 'Dipinjam';
                     const statusClass = eq.status === 'returned'
                         ? 'bg-green-100 text-green-800'
                         : 'bg-yellow-100 text-yellow-800';

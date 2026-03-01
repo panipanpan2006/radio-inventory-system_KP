@@ -83,7 +83,16 @@ class ReturnController extends Controller{
     public function showCreateItems(Request $request)
     {
         $borrowingId = $request->query('borrowing_id');
+        $selectedEquipmentId = $request->query('equipment_id');
+        $selectedEquipmentIds = $request->query('equipment_ids');
         $borrowing = null;
+        $workers = \App\Models\User::with('role')
+            ->whereHas('role', function ($q) {
+                $q->where('name', 'Pekerja');
+            })
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
 
         if (!empty($borrowingId)) {
             $borrowing = \App\Models\BorrowingTransaction::with([
@@ -95,7 +104,10 @@ class ReturnController extends Controller{
 
         return view('returns.create-items', [
             'borrowingId' => $borrowingId,
-            'borrowing' => $borrowing
+            'borrowing' => $borrowing,
+            'workers' => $workers,
+            'selectedEquipmentId' => $selectedEquipmentId,
+            'selectedEquipmentIds' => $selectedEquipmentIds,
         ]);
     }
 
@@ -163,7 +175,9 @@ class ReturnController extends Controller{
                 'equipment_id' => $item['equipment_id'],
                 'condition' => $item['condition'],
                 'damage_description' => $item['damage_description'] ?? null,
-                'damage_photo' => $item['damage_photos'] ?? null
+                'damage_photo' => $item['damage_photos'] ?? null,
+                'transfer_to_user_id' => $item['transfer_to_user_id'] ?? null,
+                'transfer_location' => $item['transfer_location'] ?? null,
             ];
 
             if ($item['condition'] === 'lost' && $lostFormScan) {

@@ -93,11 +93,11 @@
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Equipment Maintenance' : 'Alat Maintenance' }}</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-maintenance">{{ $officerSummary['maintenance_equipment'] ?? 0 }}</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowed Equipment' : 'Alat Dipinjam' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowed-equipment">{{ $officerSummary['borrowed_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-screwdriver-wrench text-yellow-600 text-xl"></i>
+                        <i class="fas fa-arrow-right-arrow-left text-yellow-600 text-xl"></i>
                     </div>
                 </div>
             </div>
@@ -191,11 +191,11 @@
                     const borrowingsEl = document.getElementById('officer-borrowings-today');
                     const returnsEl = document.getElementById('officer-returns-today');
                     const damagedEl = document.getElementById('officer-damaged');
-                    const maintenanceEl = document.getElementById('officer-maintenance');
+                    const borrowedEquipmentEl = document.getElementById('officer-borrowed-equipment');
                     if (borrowingsEl) borrowingsEl.textContent = officer.borrowings_today ?? 0;
                     if (returnsEl) returnsEl.textContent = officer.returns_today ?? 0;
                     if (damagedEl) damagedEl.textContent = officer.damaged_equipment ?? 0;
-                    if (maintenanceEl) maintenanceEl.textContent = officer.maintenance_equipment ?? 0;
+                    if (borrowedEquipmentEl) borrowedEquipmentEl.textContent = officer.borrowed_equipment ?? 0;
                 } else {
                     const summary = data.summary || {};
                     document.getElementById('total-equipment').textContent = summary.total_equipment ?? 0;

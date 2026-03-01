@@ -95,13 +95,14 @@
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment Code' : 'Kode Alat' }}</th>
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment Name' : 'Nama Alat' }}</th>
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment Type' : 'Tipe Alat' }}</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Location' : 'Lokasi' }}</th>
                     <th class="px-6 py-3 text-left text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Equipment Status' : 'Status Alat' }}</th>
                     <th class="px-6 py-3 text-right text-sm font-semibold text-gray-900">{{ session('locale') === 'en' ? 'Actions' : 'Aksi' }}</th>
                 </tr>
             </thead>
             <tbody id="equipment-table" class="divide-y divide-gray-200">
                 <tr class="hover:bg-gray-50">
-                    <td colspan="6" class="px-6 py-8 text-center text-gray-500">
+                    <td colspan="7" class="px-6 py-8 text-center text-gray-500">
                         <i class="fas fa-spinner fa-spin mr-2"></i>{{ session('locale') === 'en' ? 'Loading equipment...' : 'Memuat data alat...' }}
                     </td>
                 </tr>
@@ -159,7 +160,7 @@
             console.error('Failed to load equipment:', error);
             updateDisplayedEquipmentCount(0, 0);
             document.getElementById('equipment-table').innerHTML =
-                '<tr><td colspan="6" class="px-6 py-8 text-center text-red-500">{{ session('locale') === 'en' ? 'Failed to load equipment' : 'Gagal memuat data alat' }}</td></tr>';
+                '<tr><td colspan="7" class="px-6 py-8 text-center text-red-500">{{ session('locale') === 'en' ? 'Failed to load equipment' : 'Gagal memuat data alat' }}</td></tr>';
         });
     }
 
@@ -197,6 +198,7 @@
                     <a href="{{ url('equipment') }}/${eq.id}" class="text-blue-600 hover:text-blue-900 font-semibold">${eq.name}</a>
                 </td>
                 <td class="px-6 py-4 text-sm text-gray-600">${eq.type ? eq.type.name : '-'}</td>
+                <td class="px-6 py-4 text-sm text-gray-600">${eq.location || '-'}</td>
                 <td class="px-6 py-4">
                     <span class="px-3 py-1 text-xs font-semibold rounded-full
                         ${eq.status_id === 1 ? 'bg-green-100 text-green-800' : ''}
@@ -233,7 +235,7 @@
         }).join('');
 
                 document.getElementById('equipment-table').innerHTML = html ||
-                '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">{{ session('locale') === 'en' ? 'No equipment found' : 'Data alat tidak ditemukan' }}</td></tr>';
+                '<tr><td colspan="7" class="px-6 py-8 text-center text-gray-500">{{ session('locale') === 'en' ? 'No equipment found' : 'Data alat tidak ditemukan' }}</td></tr>';
     }
 
     function openEquipmentImageLightbox(url, name) {

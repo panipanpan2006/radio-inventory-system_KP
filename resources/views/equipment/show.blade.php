@@ -210,15 +210,31 @@
                 <tbody id="borrowing-history" class="divide-y divide-gray-200">
                     @php
                         $initialHistory = $initialHistory ?? [];
+                        $conditionMap = [
+                            'good' => 'Dikembalikan',
+                            'other' => 'Belum Dikembalikan',
+                            'returned' => 'Dikembalikan',
+                            'damaged' => 'Rusak',
+                            'lost' => 'Hilang',
+                            'not_returned' => 'Belum Dikembalikan',
+                        ];
                     @endphp
                     @if(!empty($initialHistory))
                         @foreach($initialHistory as $h)
+                            @php
+                                $conditionLabel = $conditionMap[$h['returned_condition'] ?? ''] ?? ($h['returned_condition'] ?? '-');
+                                if (($h['returned_condition'] ?? null) === 'not_returned') {
+                                    $transferWorker = $h['transfer_user_name'] ?? '-';
+                                    $transferLocation = $h['transfer_location'] ?? '-';
+                                    $conditionLabel .= ' (Pindah: ' . $transferWorker . ', Lokasi: ' . $transferLocation . ')';
+                                }
+                            @endphp
                             <tr class="hover:bg-gray-50">
                                 <td class="py-2 px-3 text-gray-900">{{ $h['borrower_name'] ?? '-' }}</td>
                                 <td class="py-2 px-3 text-gray-600">{{ $h['officer_name'] ?? '-' }}</td>
                                 <td class="py-2 px-3 text-gray-600">{{ $h['borrowed_date'] ?? '-' }}</td>
                                 <td class="py-2 px-3 text-gray-600">{{ $h['returned_date'] ?? '-' }}</td>
-                                <td class="py-2 px-3 text-gray-600">{{ $h['returned_condition'] ?? '-' }}</td>
+                                <td class="py-2 px-3 text-gray-600">{{ $conditionLabel }}</td>
                             </tr>
                         @endforeach
                     @else
@@ -250,6 +266,27 @@
                 data: {{ session('locale') === 'en' ? "'data'" : "'data'" }}
             };
 
+            const mapConditionLabel = (historyRow) => {
+                const condition = historyRow.returned_condition;
+                const labelsMap = {
+                    good: 'Dikembalikan',
+                    other: 'Belum Dikembalikan',
+                    returned: 'Dikembalikan',
+                    damaged: 'Rusak',
+                    lost: 'Hilang',
+                    not_returned: 'Belum Dikembalikan',
+                };
+
+                let label = labelsMap[condition] || condition || '-';
+                if (condition === 'not_returned') {
+                    const transferWorker = historyRow.transfer_user_name || '-';
+                    const transferLocation = historyRow.transfer_location || '-';
+                    label += ` (Pindah: ${transferWorker}, Lokasi: ${transferLocation})`;
+                }
+
+                return label;
+            };
+
             const renderRows = (history) => {
                 const html = history.map(h => `
                     <tr class="hover:bg-gray-50">
@@ -257,7 +294,7 @@
                         <td class="py-2 px-3 text-gray-600">${h.officer_name ?? '-'}</td>
                         <td class="py-2 px-3 text-gray-600">${h.borrowed_date ?? '-'}</td>
                         <td class="py-2 px-3 text-gray-600">${h.returned_date ?? '-'}</td>
-                        <td class="py-2 px-3 text-gray-600">${h.returned_condition ?? '-'}</td>
+                        <td class="py-2 px-3 text-gray-600">${mapConditionLabel(h)}</td>
                     </tr>
                 `).join('');
                 historyBody.innerHTML = html ||

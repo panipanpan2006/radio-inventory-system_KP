@@ -83,7 +83,7 @@
                     <tr class="hover:bg-gray-50">
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="flex items-center">
-                                <div class="flex-shrink-0">${avatar}</div>
+                                <div class="shrink-0">${avatar}</div>
                                 <div class="ml-4">
                                     <a href="/workers/${user.id}" class="text-sm font-medium text-blue-600 hover:text-blue-900">${user.name}</a>
                                 </div>

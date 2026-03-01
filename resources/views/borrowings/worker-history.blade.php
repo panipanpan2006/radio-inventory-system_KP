@@ -76,8 +76,8 @@
 
         container.innerHTML = items.map(item => {
             const statusText = item.status === 'returned'
-                ? '{{ session('locale') === 'en' ? 'Returned' : 'Dikembalikan' }}'
-                : '{{ session('locale') === 'en' ? 'Borrowed' : 'Dipinjam' }}';
+                ? 'Dikembalikan'
+                : 'Dipinjam';
             return `
                 <div class="bg-white rounded-lg shadow border border-gray-200 p-4">
                     <div class="flex items-center justify-between mb-2">

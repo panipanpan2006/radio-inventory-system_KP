@@ -80,6 +80,31 @@
 
 <script>
     const locale = "{{ session('locale') === 'en' ? 'en-US' : 'id-ID' }}";
+
+    function normalizeCondition(condition) {
+        if (condition === 'good') return 'returned';
+        if (condition === 'other') return 'not_returned';
+        return condition;
+    }
+
+    function getConditionLabel(condition) {
+        const normalized = normalizeCondition(condition);
+        if (normalized === 'returned') return 'Dikembalikan';
+        if (normalized === 'damaged') return 'Rusak';
+        if (normalized === 'lost') return 'Hilang';
+        if (normalized === 'not_returned') return 'Belum Dikembalikan';
+        return '-';
+    }
+
+    function getConditionBadgeClass(condition) {
+        const normalized = normalizeCondition(condition);
+        if (normalized === 'returned') return 'bg-green-100 text-green-800';
+        if (normalized === 'damaged') return 'bg-red-100 text-red-800';
+        if (normalized === 'lost') return 'bg-gray-100 text-gray-800';
+        if (normalized === 'not_returned') return 'bg-yellow-100 text-yellow-800';
+        return 'bg-gray-100 text-gray-800';
+    }
+
     function loadReturns(page = 1) {
         const search = document.getElementById('search').value;
         const dateFrom = document.getElementById('date-from').value;
@@ -93,8 +118,9 @@
             }
         })
         .then(response => {
-            const data = response.data.data;
-            renderReturnsTable(data);
+            const payload = response.data?.data || {};
+            const rows = Array.isArray(payload) ? payload : (payload.data || []);
+            renderReturnsTable(rows);
             renderPagination(response.data);
         })
         .catch(error => {
@@ -105,7 +131,25 @@
     }
 
     function renderReturnsTable(returns) {
-        const html = returns.map(r => `
+        const normalizedRows = (returns || []).map((item) => {
+            const details = Array.isArray(item?.details) ? item.details : [];
+            const firstDetail = details[0] || {};
+            const firstEquipment = firstDetail?.equipment || {};
+            const borrowingTx = item?.borrowing_transaction || item?.borrowingTransaction || {};
+            const borrower = borrowingTx?.borrower || {};
+
+            return {
+                id: item?.id,
+                equipment_name: item?.equipment_name || firstEquipment?.name || '-',
+                equipment_code: item?.equipment_code || firstEquipment?.code || '-',
+                borrower_name: item?.borrower_name || borrower?.name || '-',
+                borrowed_date: item?.borrowed_date || borrowingTx?.borrow_date || '-',
+                returned_date: item?.returned_date || item?.return_date || '-',
+                condition: item?.condition || firstDetail?.returned_condition || '-',
+            };
+        });
+
+        const html = normalizedRows.map(r => `
             <tr class="hover:bg-gray-50">
                 <td class="px-6 py-4">
                     <div class="flex items-center gap-3">
@@ -119,18 +163,11 @@
                     </div>
                 </td>
                 <td class="px-6 py-4 text-sm text-gray-600">${r.borrower_name}</td>
-                <td class="px-6 py-4 text-sm text-gray-600">${new Date(r.borrowed_date).toLocaleDateString(locale)}</td>
-                <td class="px-6 py-4 text-sm text-gray-600">${new Date(r.returned_date).toLocaleDateString(locale)}</td>
+                <td class="px-6 py-4 text-sm text-gray-600">${r.borrowed_date && r.borrowed_date !== '-' ? new Date(r.borrowed_date).toLocaleDateString(locale) : '-'}</td>
+                <td class="px-6 py-4 text-sm text-gray-600">${r.returned_date && r.returned_date !== '-' ? new Date(r.returned_date).toLocaleDateString(locale) : '-'}</td>
                 <td class="px-6 py-4">
-                    <span class="px-3 py-1 text-xs font-semibold rounded-full
-                        ${r.condition === 'good' ? 'bg-green-100 text-green-800' : ''}
-                        ${r.condition === 'damaged' ? 'bg-red-100 text-red-800' : ''}
-                        ${r.condition === 'lost' ? 'bg-gray-100 text-gray-800' : ''}
-                        ${r.condition === 'other' ? 'bg-yellow-100 text-yellow-800' : ''}">
-                        ${r.condition === 'good' ? (locale === 'en-US' ? 'Good' : 'Baik') : ''}
-                        ${r.condition === 'damaged' ? (locale === 'en-US' ? 'Damaged' : 'Rusak') : ''}
-                        ${r.condition === 'lost' ? (locale === 'en-US' ? 'Lost' : 'Hilang') : ''}
-                        ${r.condition === 'other' ? (locale === 'en-US' ? 'Other' : 'Lainnya') : ''}
+                    <span class="px-3 py-1 text-xs font-semibold rounded-full ${getConditionBadgeClass(r.condition)}">
+                        ${getConditionLabel(r.condition)}
                     </span>
                 </td>
                 <td class="px-6 py-4 text-right">
@@ -147,22 +184,23 @@
 
     function renderPagination(data) {
         const container = document.getElementById('pagination');
-        if (data.meta.last_page <= 1) {
+        const meta = data?.meta || data?.data?.meta || data?.data || null;
+        if (!meta || Number(meta.last_page || 1) <= 1) {
             container.innerHTML = '';
             return;
         }
 
         let html = '';
-        if (data.meta.current_page > 1) {
-            html += `<button onclick="loadReturns(${data.meta.current_page - 1})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">${locale === 'en-US' ? '← Previous' : '← Sebelumnya'}</button>`;
+        if (meta.current_page > 1) {
+            html += `<button onclick="loadReturns(${meta.current_page - 1})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">${locale === 'en-US' ? '← Previous' : '← Sebelumnya'}</button>`;
         }
 
-        for (let i = 1; i <= Math.min(5, data.meta.last_page); i++) {
-            html += `<button onclick="loadReturns(${i})" class="px-4 py-2 rounded-lg ${i === data.meta.current_page ? 'bg-blue-600 text-white' : 'border border-gray-300 hover:bg-gray-50'}">${i}</button>`;
+        for (let i = 1; i <= Math.min(5, meta.last_page); i++) {
+            html += `<button onclick="loadReturns(${i})" class="px-4 py-2 rounded-lg ${i === meta.current_page ? 'bg-blue-600 text-white' : 'border border-gray-300 hover:bg-gray-50'}">${i}</button>`;
         }
 
-        if (data.meta.current_page < data.meta.last_page) {
-            html += `<button onclick="loadReturns(${data.meta.current_page + 1})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">${locale === 'en-US' ? 'Next →' : 'Berikutnya →'}</button>`;
+        if (meta.current_page < meta.last_page) {
+            html += `<button onclick="loadReturns(${meta.current_page + 1})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">${locale === 'en-US' ? 'Next →' : 'Berikutnya →'}</button>`;
         }
 
         container.innerHTML = html;

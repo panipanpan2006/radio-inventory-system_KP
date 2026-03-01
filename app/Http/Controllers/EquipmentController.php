@@ -299,12 +299,15 @@ class EquipmentController extends Controller{
                     $join->on('return_details.return_transaction_id', '=', 'return_transactions.id')
                         ->where('return_details.equipment_id', '=', $equipmentId);
                 })
+                ->leftJoin('users as transfer_users', 'transfer_users.id', '=', 'return_details.transferred_to_user_id')
                 ->whereIn('return_transactions.borrowing_transaction_id', $transactionIds)
                 ->select([
                     'return_transactions.borrowing_transaction_id',
                     'return_transactions.return_date',
                     'return_transactions.return_time',
                     'return_details.returned_condition',
+                    'return_details.transfer_location',
+                    'transfer_users.name as transfer_user_name',
                 ])
                 ->get()
                 ->keyBy('borrowing_transaction_id');
@@ -327,6 +330,8 @@ class EquipmentController extends Controller{
                 'returned_date' => $returnedAt,
                 'status' => $row->status,
                 'returned_condition' => $returnInfo?->returned_condition,
+                'transfer_user_name' => $returnInfo?->transfer_user_name,
+                'transfer_location' => $returnInfo?->transfer_location,
                 'notes' => $row->notes,
                 'created_at' => $row->created_at,
             ];

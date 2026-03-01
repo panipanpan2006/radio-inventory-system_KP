@@ -23,7 +23,7 @@
     <!-- User Info Card -->
     <div class="bg-white rounded-lg shadow-lg overflow-hidden">
         <!-- Profile Header -->
-        <div class="bg-gradient-to-r from-blue-600 to-blue-800 p-8 text-white">
+        <div class="bg-linear-to-r from-blue-600 to-blue-800 p-8 text-white">
             <div class="flex items-center gap-6">
                 <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center text-blue-600 text-4xl font-bold overflow-hidden">
                     @if($user->profile_photo_url)

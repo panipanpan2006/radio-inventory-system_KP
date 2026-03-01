@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\BorrowingTransaction;
 use App\Models\Equipment;
+use App\Models\EquipmentStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class BorrowingService{
     public function borrowEquipment(array $data): array{
@@ -211,16 +213,102 @@ class BorrowingService{
     }
 
     public function getActiveBorrowingsByUser($userId){
-        return BorrowingTransaction::with([
-            'borrower',
-            'officer',
-            'details.equipment.type',
-            'details.equipment.status'
-        ])
-            ->where('borrower_id', $userId)
-            ->where('status', 'borrowed')
-            ->latest('borrow_date')
-            ->get();
+        $borrowedStatusId = EquipmentStatus::where('status_name', 'Borrowed')->value('id') ?? 2;
+
+        $rows = Equipment::with([
+                'type',
+                'borrowingDetails.transaction.borrower',
+                'borrowingDetails.transaction.officer',
+                'returnDetails.returnTransaction',
+                'returnDetails.transferredToUser',
+            ])
+            ->where('status_id', $borrowedStatusId)
+            ->get()
+            ->map(function ($equipment) {
+                $latestBorrowDetail = ($equipment->borrowingDetails ?? collect())
+                    ->sortByDesc('transaction_id')
+                    ->first();
+
+                $borrowingTx = $latestBorrowDetail?->transaction;
+                if (!$borrowingTx) {
+                    return null;
+                }
+
+                $latestReturnDetail = ($equipment->returnDetails ?? collect())
+                    ->sortByDesc('return_transaction_id')
+                    ->first();
+
+                $currentHolderId = (int) ($borrowingTx->borrower_id ?? 0);
+                $currentHolderName = $borrowingTx->borrower?->name ?? '-';
+                $activityDate = $borrowingTx->borrow_date?->toDateString();
+                $activityTime = !empty($borrowingTx->borrow_time)
+                    ? substr((string) $borrowingTx->borrow_time, 0, 8)
+                    : null;
+                $isTransferResult = false;
+                $transferFromName = null;
+
+                if ($latestReturnDetail && strtolower((string) $latestReturnDetail->returned_condition) === 'not_returned') {
+                    $isTransferResult = true;
+                    $transferFromName = $borrowingTx->borrower?->name;
+                    $transferUser = $latestReturnDetail->transferredToUser;
+                    if ($transferUser) {
+                        $currentHolderId = (int) $transferUser->id;
+                        $currentHolderName = $transferUser->name ?? '-';
+                    }
+
+                    $returnTx = $latestReturnDetail->returnTransaction;
+                    if ($returnTx) {
+                        $activityDate = $returnTx->return_date?->toDateString() ?: $activityDate;
+                        $activityTime = !empty($returnTx->return_time)
+                            ? substr((string) $returnTx->return_time, 0, 8)
+                            : $activityTime;
+                    }
+                }
+
+                $activityTimestamp = null;
+                if (!empty($activityDate)) {
+                    try {
+                        $activityTimestamp = Carbon::createFromFormat(
+                            'Y-m-d H:i:s',
+                            $activityDate . ' ' . ($activityTime ?: '00:00:00'),
+                            'Asia/Jakarta'
+                        )->toIso8601String();
+                    } catch (\Throwable $e) {
+                        $activityTimestamp = null;
+                    }
+                }
+
+                return [
+                    'equipment_id' => $equipment->id,
+                    'equipment_code' => $equipment->code,
+                    'equipment_name' => $equipment->name,
+                    'equipment_type' => $equipment->type?->name,
+                    'location' => $equipment->location,
+                    'borrowing_transaction_id' => $borrowingTx->id,
+                    'borrowing_transaction_code' => $borrowingTx->transaction_code,
+                    'is_transfer_result' => $isTransferResult,
+                    'transfer_from_name' => $transferFromName,
+                    'officer' => [
+                        'id' => $borrowingTx->officer?->id,
+                        'name' => $borrowingTx->officer?->name,
+                    ],
+                    'borrow_date' => $activityDate,
+                    'borrow_time' => $activityTime,
+                    'holder_user_id' => $currentHolderId,
+                    'holder_name' => $currentHolderName,
+                    'activity_at' => $activityTimestamp,
+                ];
+            })
+            ->filter(fn($item) => !empty($item) && (int) ($item['holder_user_id'] ?? 0) === (int) $userId)
+            ->sortByDesc(fn($item) => $item['activity_at'] ?? '')
+            ->values()
+            ->map(function ($item) {
+                unset($item['holder_user_id'], $item['activity_at']);
+                return $item;
+            })
+            ->toArray();
+
+        return $rows;
     }
 
     public function getUserBorrowings($userId){

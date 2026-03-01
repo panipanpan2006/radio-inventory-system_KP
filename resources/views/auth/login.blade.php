@@ -29,7 +29,7 @@
             @if (session('success'))
                 <div class="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
                     <div class="flex gap-3">
-                        <i class="fas fa-check-circle text-green-600 mt-0.5 flex-shrink-0"></i>
+                        <i class="fas fa-check-circle text-green-600 mt-0.5 shrink-0"></i>
                         <div class="text-xs text-green-800">
                             {{ session('success') }}
                         </div>
@@ -39,7 +39,7 @@
             @if ($errors->any())
                 <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
                     <div class="flex gap-3">
-                        <i class="fas fa-exclamation-circle text-red-600 mt-0.5 flex-shrink-0"></i>
+                        <i class="fas fa-exclamation-circle text-red-600 mt-0.5 shrink-0"></i>
                         <div>
                             <h3 class="font-semibold text-red-800 mb-1 text-sm">{{ session('locale') === 'en' ? 'Login Failed' : 'Login Gagal' }}</h3>
                             <ul class="text-xs text-red-700">
@@ -67,7 +67,7 @@
                         value="{{ old('email') }}"
                         required
                         autofocus
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition @error('email') border-red-500 @enderror"
+                        class="w-full px-4 py-3 border {{ $errors->has('email') ? 'border-red-500' : 'border-gray-300' }} rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition"
                         placeholder="{{ session('locale') === 'en' ? 'you@example.com' : 'anda@email.com' }}"
                     >
                     @error('email')
@@ -86,11 +86,11 @@
                             id="password"
                             name="password"
                             required
-                            class="auth-password-input w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition @error('password') border-red-500 @enderror"
+                            class="auth-password-input w-full px-4 py-3 pr-12 border {{ $errors->has('password') ? 'border-red-500' : 'border-gray-300' }} rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition"
                             placeholder="{{ session('locale') === 'en' ? 'Enter your password' : 'Masukkan kata sandi' }}"
                         >
-                        <button type="button" class="absolute right-3 top-3 text-gray-500 hover:text-gray-700" id="toggle-password">
-                            <i class="fas fa-eye"></i>
+                        <button type="button" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-700" id="toggle-password">
+                            <i class="fa-regular fa-eye"></i>
                         </button>
                     </div>
                     @error('password')
@@ -119,9 +119,9 @@
                 <!-- Submit Button -->
                 <button
                     type="submit"
-                    class="w-full bg-gradient-to-r from-indigo-600 to-sky-600 text-white font-semibold py-3 rounded-lg hover:from-indigo-700 hover:to-sky-700 transition flex items-center justify-center gap-2"
+                    class="w-full bg-linear-to-r from-indigo-600 to-sky-600 text-white font-semibold py-3 rounded-lg hover:from-indigo-700 hover:to-sky-700 transition flex items-center justify-center gap-2"
                 >
-                    <i class="fas fa-sign-in-alt"></i>
+                    <i class="fas fa-walkie-talkie text-sm shrink-0"></i>
                     {{ session('locale') === 'en' ? 'Login' : 'Masuk' }}
                 </button>
             </form>
@@ -129,15 +129,16 @@
         </div>
 
         <!-- Right: Panel -->
-        <div class="bg-gradient-to-br from-indigo-600 via-sky-600 to-emerald-500 text-white p-8 flex flex-col justify-center items-center text-center">
+        <div class="bg-linear-to-br from-indigo-600 via-sky-600 to-emerald-500 text-white p-8 flex flex-col justify-center items-center text-center">
             <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shadow-lg mb-4 ring-1 ring-white/20">
-                <i class="fas fa-microphone text-white text-2xl"></i>
+                <i class="fas fa-walkie-talkie text-white text-2xl"></i>
             </div>
             <h2 class="text-2xl font-bold mb-3">{{ session('locale') === 'en' ? 'Hello, Friend!' : 'Halo, Teman!' }}</h2>
             <p class="text-white/85 mb-6 text-sm">
                 {{ session('locale') === 'en' ? 'Register now and start using the radio inventory service' : 'Daftarkan diri Anda dan mulai gunakan layanan inventaris radio' }}
             </p>
-            <a href="{{ route('register') }}" class="inline-flex items-center justify-center px-6 py-2 bg-white text-indigo-700 rounded-lg font-semibold hover:bg-white/90 text-sm">
+            <a href="{{ route('register') }}" class="inline-flex items-center justify-center gap-2 px-6 py-2 bg-white text-indigo-700 rounded-lg font-semibold hover:bg-white/90 text-sm">
+                <i class="fas fa-walkie-talkie text-sm shrink-0"></i>
                 {{ session('locale') === 'en' ? 'Sign Up' : 'Daftar' }}
             </a>
         </div>

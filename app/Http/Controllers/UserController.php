@@ -437,10 +437,12 @@ class UserController extends Controller{
     {
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
-        if ($user && empty($user->qr_code_path)) {
+        if ($user && empty($user->custom_qr_path) && empty($user->qr_code_path)) {
             $user->generateQRCode();
             $user->refresh();
         }
+
+        $displayQrUrl = $user?->custom_qr_url ?: $user?->qr_code_url;
 
         $canRefreshQr = $this->canRefreshWorkerQr($user);
         $nextRefreshAt = $this->nextWorkerQrRefreshDate($user);
@@ -456,7 +458,8 @@ class UserController extends Controller{
             'nextRefreshAtText' => $nextRefreshAtText,
             'nextRefreshNote' => $nextRefreshNote,
             'refreshConfirmText' => $refreshConfirmText,
-            'qrRefreshedAtDisplay' => $qrRefreshedAtDisplay
+            'qrRefreshedAtDisplay' => $qrRefreshedAtDisplay,
+            'displayQrUrl' => $displayQrUrl
         ]);
     }
 
@@ -955,8 +958,22 @@ class UserController extends Controller{
 
     public function updateWeb(Request $request, $id)
     {
+        $request->validate([
+            'custom_qr' => ['nullable', 'file', 'max:20480']
+        ]);
+
         $data = $request->only(['name', 'nik', 'phone', 'role_id']);
         $data['is_active'] = $request->has('is_active');
+
+        $user = \App\Models\User::findOrFail($id);
+        $roleName = $user->role?->name;
+
+        if ($request->hasFile('custom_qr') && $roleName === 'Pekerja') {
+            if ($user->custom_qr_path) {
+                Storage::disk('public')->delete($user->custom_qr_path);
+            }
+            $data['custom_qr_path'] = $request->file('custom_qr')->store('custom-qr/users', 'public');
+        }
 
         $result = $this->userService->updateUser($id, $data);
 

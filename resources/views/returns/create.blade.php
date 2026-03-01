@@ -31,30 +31,27 @@
 
             <div class="bg-white rounded-lg shadow p-6">
                 <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-list mr-2 text-purple-600"></i>{{ session('locale') === 'en' ? 'Select Borrowing Transaction' : 'Pilih Transaksi Peminjaman' }}
+                    <i class="fas fa-list mr-2 text-purple-600"></i>{{ session('locale') === 'en' ? 'Select Borrowed Equipment' : 'Pilih Alat yang Dipinjam' }}
                 </h2>
-                <select id="borrowing-select" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100" disabled>
-                    <option value="">{{ session('locale') === 'en' ? '-- Select Active Transaction --' : '-- Pilih Transaksi Aktif --' }}</option>
-                </select>
-
-                <div id="borrowing-details" class="hidden mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
-                    <div class="flex justify-between">
-                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Transaction Code:' : 'Kode Transaksi:' }}</span>
-                        <span id="borrowing-code" class="font-semibold"></span>
-                    </div>
-                    <div class="flex justify-between mt-2">
-                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Borrow Date:' : 'Tanggal Pinjam:' }}</span>
-                        <span id="borrowing-date" class="font-semibold"></span>
-                    </div>
-                    <div class="flex justify-between mt-2">
-                        <span class="text-gray-600">{{ session('locale') === 'en' ? 'Officer:' : 'Petugas:' }}</span>
-                        <span id="borrowing-officer" class="font-semibold"></span>
-                    </div>
+                <div class="overflow-x-auto border border-gray-200 rounded-lg">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 border-b border-gray-200 text-gray-600">
+                            <tr>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Code' : 'Kode Alat' }}</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Name' : 'Nama Alat' }}</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Type' : 'Tipe Alat' }}</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Location' : 'Lokasi' }}</th>
+                                <th class="text-left py-2 px-3">{{ session('locale') === 'en' ? 'Borrowed At' : 'Waktu Peminjaman' }}</th>
+                                <th class="text-right py-2 px-3">{{ session('locale') === 'en' ? 'Action' : 'Aksi' }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="borrowed-items-body">
+                            <tr>
+                                <td colspan="6" class="py-4 px-3 text-center text-gray-500">{{ session('locale') === 'en' ? 'Scan worker QR first.' : 'Scan QR pekerja terlebih dahulu.' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-
-                <button type="button" id="next-step" class="mt-6 w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 disabled:opacity-60" disabled>
-                    <i class="fas fa-arrow-right mr-2"></i>{{ session('locale') === 'en' ? 'Next' : 'Lanjut' }}
-                </button>
             </div>
         </div>
 
@@ -80,12 +77,10 @@
     const isEnglish = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
     const qrReaderId = 'qr-reader';
     let qrScanner;
-    let activeBorrowings = [];
+    let activeBorrowedItems = [];
     let lastScanValue = '';
     let lastScanAt = 0;
-
-    const borrowingSelect = document.getElementById('borrowing-select');
-    const nextStepButton = document.getElementById('next-step');
+    const borrowedItemsBody = document.getElementById('borrowed-items-body');
 
     function getQrBoxSize() {
         const width = Math.min(window.innerWidth, 360);
@@ -141,50 +136,51 @@
                 return axios.get('/web-api/borrowings/active-by-user', { params: { user_id: user.id } });
             })
             .then(res => {
-                activeBorrowings = res.data.data || [];
-                borrowingSelect.innerHTML = `<option value="">${isEnglish ? '-- Select Active Transaction --' : '-- Pilih Transaksi Aktif --'}</option>`;
-                activeBorrowings.forEach(tx => {
-                    const option = document.createElement('option');
-                    option.value = tx.id;
-                    option.textContent = `${tx.transaction_code} - ${formatBorrowDate(tx.borrow_date, tx.borrow_time)}`;
-                    borrowingSelect.appendChild(option);
-                });
-                borrowingSelect.disabled = activeBorrowings.length === 0;
-                borrowingSelect.classList.toggle('bg-gray-100', borrowingSelect.disabled);
-                borrowingSelect.classList.toggle('bg-white', !borrowingSelect.disabled);
+                activeBorrowedItems = res.data.data || [];
+                renderBorrowedItems(activeBorrowedItems);
             })
             .catch(() => {
-                alert(isEnglish ? 'Failed to load worker data or active transactions.' : 'Gagal memuat data pekerja atau transaksi aktif.');
+                alert(isEnglish ? 'Failed to load worker data or borrowed equipment.' : 'Gagal memuat data pekerja atau alat yang dipinjam.');
             });
     }
 
-    borrowingSelect.addEventListener('change', () => {
-        const selectedId = borrowingSelect.value;
-        const tx = activeBorrowings.find(item => String(item.id) === String(selectedId));
-        if (!tx) {
-            document.getElementById('borrowing-details').classList.add('hidden');
-            nextStepButton.disabled = true;
+    function renderBorrowedItems(items) {
+        if (!items.length) {
+            borrowedItemsBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="py-4 px-3 text-center text-gray-500">${isEnglish ? 'No borrowed equipment found for this worker.' : 'Tidak ada alat dipinjam untuk pekerja ini.'}</td>
+                </tr>
+            `;
             return;
         }
 
-        document.getElementById('borrowing-details').classList.remove('hidden');
-        document.getElementById('borrowing-code').textContent = tx.transaction_code;
-        document.getElementById('borrowing-date').textContent = formatBorrowDate(tx.borrow_date, tx.borrow_time);
-        document.getElementById('borrowing-officer').textContent = tx.officer?.name || '-';
-        nextStepButton.disabled = false;
-    });
+        borrowedItemsBody.innerHTML = items.map(item => {
+            const whenText = formatBorrowDate(item.borrow_date, item.borrow_time);
+            const transferBadge = item.is_transfer_result
+                ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-700">${isEnglish ? `Transfer result from ${item.transfer_from_name || '-'}` : `Hasil perpindahan dari ${item.transfer_from_name || '-'}`}</span>`
+                : '';
+            return `
+                <tr class="border-b border-gray-200/60 hover:bg-green-50">
+                    <td class="py-2 px-3 text-gray-900 font-medium">${item.equipment_code || '-'}</td>
+                    <td class="py-2 px-3 text-gray-700">${item.equipment_name || '-'}${transferBadge}</td>
+                    <td class="py-2 px-3 text-gray-600">${item.equipment_type || '-'}</td>
+                    <td class="py-2 px-3 text-gray-600">${item.location || '-'}</td>
+                    <td class="py-2 px-3 text-gray-600">${whenText}</td>
+                    <td class="py-2 px-3 text-right">
+                        <button type="button" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700" onclick="selectBorrowedItem(${Number(item.equipment_id)}, ${Number(item.borrowing_transaction_id)})">${isEnglish ? 'Select' : 'Pilih'}</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
 
-    nextStepButton.addEventListener('click', () => {
-        const selectedId = borrowingSelect.value;
-        if (!selectedId) {
-            alert(isEnglish ? 'Please select a borrowing transaction.' : 'Silakan pilih transaksi peminjaman.');
+    function selectBorrowedItem(equipmentId, borrowingId) {
+        if (!equipmentId || !borrowingId) {
+            alert(isEnglish ? 'Failed to read selected equipment.' : 'Gagal membaca data alat yang dipilih.');
             return;
         }
-        window.location.href = `/returns/create/items?borrowing_id=${encodeURIComponent(selectedId)}`;
-    });
-
-    borrowingSelect.classList.toggle('bg-gray-100', borrowingSelect.disabled);
-    borrowingSelect.classList.toggle('bg-white', !borrowingSelect.disabled);
+        window.location.href = `/returns/create/items?borrowing_id=${encodeURIComponent(borrowingId)}&equipment_id=${encodeURIComponent(equipmentId)}`;
+    }
 
     function formatBorrowDate(dateString, timeString) {
         if (!dateString) return '-';
@@ -208,8 +204,10 @@
             second: '2-digit',
             hour12: false,
             timeZone: 'Asia/Jakarta'
-        }).format(date);
+        }).format(date).replace(/:/g, '.');
         return `${datePart} - ${timePart}`;
     }
+
+    window.selectBorrowedItem = selectBorrowedItem;
 </script>
 @endsection

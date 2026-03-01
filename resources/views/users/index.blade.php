@@ -202,7 +202,7 @@
                 <tr class="hover:bg-gray-50">
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="flex items-center">
-                            <div class="flex-shrink-0">${avatar}</div>
+                            <div class="shrink-0">${avatar}</div>
                             <div class="ml-4">
                                 <a href="/users/${user.id}" class="text-sm font-medium text-blue-600 hover:text-blue-900">${user.name}</a>
                             </div>
@@ -430,7 +430,9 @@
             })
             .catch(error => {
                 console.error('Failed to activate user:', error);
-                alert("{{ session('locale') === 'en' ? 'Failed to activate user' : 'Gagal mengaktifkan pengguna' }}");
+                const fallbackMessage = "{{ session('locale') === 'en' ? 'Failed to activate user' : 'Gagal mengaktifkan pengguna' }}";
+                const responseMessage = error?.response?.data?.message;
+                alert(responseMessage || fallbackMessage);
             });
     }
 

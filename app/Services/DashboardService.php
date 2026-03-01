@@ -157,17 +157,13 @@ class DashboardService{
             ->latest('borrow_date')
             ->get()
             ->map(function ($transaction) {
-                $codes = $transaction->details->map(fn($d) => $d->equipment?->code)->filter()->values();
-                $visibleCodes = $codes->take(4)->implode(', ');
-                if ($codes->count() > 4) {
-                    $visibleCodes .= ' +';
-                }
+                $codes = ($transaction->details ?? collect())
+                    ->map(fn($detail) => $detail->equipment?->code)
+                    ->filter()
+                    ->values();
 
-                $datePart = $transaction->borrow_date?->toDateString();
-                $timePart = $transaction->borrow_time ?: '00:00:00';
-                $activityAt = $datePart
-                    ? Carbon::createFromFormat('Y-m-d H:i:s', "{$datePart} {$timePart}", 'Asia/Jakarta')
-                    : null;
+                $visibleCodes = $this->formatVisibleCodes($codes);
+                $activityAt = $this->buildActivityAt($transaction->borrow_date, $transaction->borrow_time);
 
                 return [
                     'equipment_codes' => $visibleCodes ?: '-',
@@ -179,43 +175,15 @@ class DashboardService{
                 ];
             });
 
-        $returns = ReturnTransaction::with(['borrowingTransaction.borrower', 'details.equipment'])
+        $returns = ReturnTransaction::with([
+                'borrowingTransaction.borrower',
+                'details.equipment',
+                'details.transferredToUser'
+            ])
             ->whereDate('return_date', $today)
             ->latest('return_date')
             ->get()
-            ->map(function ($returnTx) {
-                $codes = ($returnTx->details ?? collect())
-                    ->map(fn($d) => $d->equipment?->code)
-                    ->filter()
-                    ->values();
-
-                if ($codes->isEmpty()) {
-                    $codes = ($returnTx->borrowingTransaction?->details ?? collect())
-                        ->map(fn($d) => $d->equipment?->code)
-                        ->filter()
-                        ->values();
-                }
-
-                $visibleCodes = $codes->take(4)->implode(', ');
-                if ($codes->count() > 4) {
-                    $visibleCodes .= ' +';
-                }
-
-                $datePart = $returnTx->return_date?->toDateString();
-                $timePart = $returnTx->return_time ?: '00:00:00';
-                $activityAt = $datePart
-                    ? Carbon::createFromFormat('Y-m-d H:i:s', "{$datePart} {$timePart}", 'Asia/Jakarta')
-                    : null;
-
-                return [
-                    'equipment_codes' => $visibleCodes ?: '-',
-                    'borrower_name' => $returnTx->borrowingTransaction?->borrower?->name ?? '-',
-                    'borrow_date' => $returnTx->return_date?->toIso8601String(),
-                    'borrow_time' => $returnTx->return_time,
-                    'equipment_condition' => $this->resolveReturnCondition($returnTx),
-                    'activity_at' => $activityAt?->toIso8601String()
-                ];
-            });
+            ->flatMap(fn($returnTx) => $this->buildReturnRows($returnTx));
 
         return $borrowings
             ->concat($returns)
@@ -341,7 +309,7 @@ class DashboardService{
             'borrowings_today' => $borrowingsToday,
             'returns_today' => $returnsToday,
             'damaged_equipment' => Equipment::where('status_id', 3)->count(),
-            'maintenance_equipment' => Equipment::where('status_id', 5)->count()
+            'borrowed_equipment' => Equipment::where('status_id', 2)->count()
         ];
     }
 
@@ -381,44 +349,16 @@ class DashboardService{
                 ];
             });
 
-        $returns = ReturnTransaction::with(['borrowingTransaction.borrower', 'details.equipment'])
+        $returns = ReturnTransaction::with([
+                'borrowingTransaction.borrower',
+                'details.equipment',
+                'details.transferredToUser'
+            ])
             ->where('receiver_officer_id', $officerId)
             ->whereDate('return_date', $today)
             ->latest('return_date')
             ->get()
-            ->map(function ($returnTx) {
-                $codes = ($returnTx->details ?? collect())
-                    ->map(fn($d) => $d->equipment?->code)
-                    ->filter()
-                    ->values();
-
-                if ($codes->isEmpty()) {
-                    $codes = ($returnTx->borrowingTransaction?->details ?? collect())
-                        ->map(fn($d) => $d->equipment?->code)
-                        ->filter()
-                        ->values();
-                }
-
-                $visibleCodes = $codes->take(4)->implode(', ');
-                if ($codes->count() > 4) {
-                    $visibleCodes .= ' +';
-                }
-
-                $datePart = $returnTx->return_date?->toDateString();
-                $timePart = $returnTx->return_time ?: '00:00:00';
-                $activityAt = $datePart
-                    ? Carbon::createFromFormat('Y-m-d H:i:s', "{$datePart} {$timePart}", 'Asia/Jakarta')
-                    : null;
-
-                return [
-                    'equipment_codes' => $visibleCodes ?: '-',
-                    'borrower_name' => $returnTx->borrowingTransaction?->borrower?->name ?? '-',
-                    'borrow_date' => $returnTx->return_date?->toIso8601String(),
-                    'borrow_time' => $returnTx->return_time,
-                    'equipment_condition' => $this->resolveReturnCondition($returnTx),
-                    'activity_at' => $activityAt?->toIso8601String(),
-                ];
-            });
+            ->flatMap(fn($returnTx) => $this->buildReturnRows($returnTx));
 
         return $borrowings
             ->concat($returns)
@@ -450,5 +390,83 @@ class DashboardService{
         }
 
         return 'returned';
+    }
+
+    private function buildReturnRows(ReturnTransaction $returnTx)
+    {
+        $rows = collect();
+        $details = $returnTx->details ?? collect();
+        $activityAt = $this->buildActivityAt($returnTx->return_date, $returnTx->return_time);
+        $activityAtIso = $activityAt?->toIso8601String();
+
+        $returnedDetails = $details
+            ->filter(fn($detail) => strtolower((string) ($detail->returned_condition ?? '')) !== 'not_returned')
+            ->values();
+
+        if ($returnedDetails->isNotEmpty()) {
+            $codes = $returnedDetails
+                ->map(fn($detail) => $detail->equipment?->code)
+                ->filter()
+                ->values();
+
+            $rows->push([
+                'equipment_codes' => $this->formatVisibleCodes($codes) ?: '-',
+                'borrower_name' => $returnTx->borrowingTransaction?->borrower?->name ?? '-',
+                'borrow_date' => $returnTx->return_date?->toIso8601String(),
+                'borrow_time' => $returnTx->return_time,
+                'equipment_condition' => $this->resolveReturnCondition($returnTx),
+                'activity_at' => $activityAtIso,
+            ]);
+        }
+
+        $transferGroups = $details
+            ->filter(fn($detail) => strtolower((string) ($detail->returned_condition ?? '')) === 'not_returned')
+            ->groupBy(fn($detail) => (string) ($detail->transferred_to_user_id ?? '0'));
+
+        foreach ($transferGroups as $group) {
+            $codes = $group
+                ->map(fn($detail) => $detail->equipment?->code)
+                ->filter()
+                ->values();
+
+            if ($codes->isEmpty()) {
+                continue;
+            }
+
+            $newBorrowerName = $group->first()?->transferredToUser?->name ?? '-';
+
+            $rows->push([
+                'equipment_codes' => $this->formatVisibleCodes($codes) ?: '-',
+                'borrower_name' => $newBorrowerName,
+                'borrow_date' => $returnTx->return_date?->toIso8601String(),
+                'borrow_time' => $returnTx->return_time,
+                'equipment_condition' => 'borrowed',
+                'activity_at' => $activityAtIso,
+            ]);
+        }
+
+        return $rows;
+    }
+
+    private function formatVisibleCodes($codes): string
+    {
+        $codes = collect($codes)->filter()->values();
+        $visibleCodes = $codes->take(4)->implode(', ');
+
+        if ($codes->count() > 4) {
+            $visibleCodes .= ' +';
+        }
+
+        return $visibleCodes;
+    }
+
+    private function buildActivityAt($date, $time): ?Carbon
+    {
+        $datePart = $date?->toDateString();
+        $timePart = $time ?: '00:00:00';
+
+        return $datePart
+            ? Carbon::createFromFormat('Y-m-d H:i:s', "{$datePart} {$timePart}", 'Asia/Jakarta')
+            : null;
     }
 }

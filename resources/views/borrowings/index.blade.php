@@ -138,8 +138,8 @@
                 <td class="px-6 py-4">
                     <span class="px-3 py-1 text-xs font-semibold rounded-full
                         ${b.status === 'active' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}">
-                        ${b.status === 'active' ? (locale === 'en-US' ? 'Active' : 'Aktif') : ''}
-                        ${b.status === 'returned' ? (locale === 'en-US' ? 'Returned' : 'Dikembalikan') : ''}
+                        ${b.status === 'active' ? 'Dipinjam' : ''}
+                        ${b.status === 'returned' ? 'Dikembalikan' : ''}
                     </span>
                 </td>
                 <td class="px-6 py-4 text-right">

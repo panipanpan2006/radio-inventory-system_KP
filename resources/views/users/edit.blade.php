@@ -17,7 +17,7 @@
         $isSelfEdit = auth()->id() === $user->id;
     @endphp
     <div class="bg-white rounded-lg shadow-lg p-8">
-        <form method="POST" action="{{ route('users.update', $user->id) }}">
+        <form method="POST" action="{{ route('users.update', $user->id) }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
 
@@ -112,6 +112,23 @@
                 </label>
             </div>
 
+            @if(($user->role?->name ?? '') === 'Pekerja')
+                <div class="mb-6">
+                    <label for="custom_qr" class="block text-sm font-medium text-gray-700 mb-2">
+                        {{ session('locale') === 'en' ? 'Custom QR' : 'Custom QR' }}
+                    </label>
+                    <label class="w-full border border-gray-300 rounded-lg overflow-hidden flex items-center bg-white">
+                        <span class="px-4 py-3 bg-gray-200 text-gray-700 text-sm whitespace-nowrap">{{ session('locale') === 'en' ? 'Choose File' : 'Pilih File' }}</span>
+                        <span id="custom-qr-filename" class="px-4 py-3 text-sm text-gray-500 bg-white flex-1 truncate">{{ $user->custom_qr_path ? basename($user->custom_qr_path) : (session('locale') === 'en' ? 'No file chosen' : 'Belum ada file') }}</span>
+                        <input type="file" id="custom_qr" name="custom_qr" class="hidden">
+                    </label>
+                    <p class="mt-1 text-xs text-gray-500">{{ session('locale') === 'en' ? 'Max 20 MB (all file formats are allowed)' : 'Maks 20 MB (semua format file diperbolehkan)' }}</p>
+                    @error('custom_qr')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            @endif
+
             <!-- Buttons -->
             <div class="flex items-center justify-between pt-4 border-t">
                 <a href="{{ route('users.index') }}" class="px-6 py-2 text-gray-600 hover:text-gray-900">
@@ -140,4 +157,17 @@
         </div>
     </div>
 </div>
+
+<script>
+    const customQrInput = document.getElementById('custom_qr');
+    const customQrFilename = document.getElementById('custom-qr-filename');
+    const emptyCustomQrLabel = "{{ session('locale') === 'en' ? 'No file chosen' : 'Belum ada file' }}";
+
+    if (customQrInput && customQrFilename) {
+        customQrInput.addEventListener('change', (event) => {
+            const file = event.target.files && event.target.files[0];
+            customQrFilename.textContent = file ? file.name : emptyCustomQrLabel;
+        });
+    }
+</script>
 @endsection

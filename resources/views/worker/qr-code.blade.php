@@ -369,8 +369,8 @@
             <div class="worker-qr-main">
                 <div class="worker-qr-left">
                     <div class="worker-qr-box">
-                        @if($user && $user->qr_code_url)
-                            <img src="{{ $user->qr_code_url }}" alt="QR Code" class="worker-qr-image" width="280" height="280" crossorigin="anonymous">
+                        @if(!empty($displayQrUrl))
+                            <img src="{{ $displayQrUrl }}" alt="QR Code" class="worker-qr-image" width="280" height="280" crossorigin="anonymous">
                         @else
                             <div class="worker-qr-empty">
                                 {{ $isEn ? 'QR Code not available' : 'QR Code belum tersedia' }}

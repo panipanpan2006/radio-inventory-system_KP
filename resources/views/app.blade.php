@@ -203,7 +203,7 @@
                     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
                         <div class="bg-red-50 border border-red-200 rounded-lg p-4">
                             <div class="flex gap-3">
-                                <i class="fas fa-exclamation-circle text-red-600 mt-0.5 flex-shrink-0"></i>
+                                <i class="fas fa-exclamation-circle text-red-600 mt-0.5 shrink-0"></i>
                                 <div>
                                     <h3 class="font-semibold text-red-800">Ada Kesalahan</h3>
                                     <ul class="mt-2 text-sm text-red-700">
@@ -221,7 +221,7 @@
                     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
                         <div class="bg-green-50 border border-green-200 rounded-lg p-4">
                             <div class="flex gap-3">
-                                <i class="fas fa-check-circle text-green-600 mt-0.5 flex-shrink-0"></i>
+                                <i class="fas fa-check-circle text-green-600 mt-0.5 shrink-0"></i>
                                 <div>
                                     <p class="font-medium text-green-800">{{ session('success') }}</p>
                                 </div>
@@ -234,7 +234,7 @@
                     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
                         <div class="bg-red-50 border border-red-200 rounded-lg p-4">
                             <div class="flex gap-3">
-                                <i class="fas fa-times-circle text-red-600 mt-0.5 flex-shrink-0"></i>
+                                <i class="fas fa-times-circle text-red-600 mt-0.5 shrink-0"></i>
                                 <div>
                                     <p class="font-medium text-red-800">{{ session('error') }}</p>
                                 </div>

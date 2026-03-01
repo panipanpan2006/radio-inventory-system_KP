@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\BorrowingTransaction;
+use App\Models\Equipment;
+use App\Models\EquipmentStatus;
 use App\Models\ReturnTransaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -21,11 +24,33 @@ class ReturnService{
             }
 
             $transactionCode = null;
-            $status = null;
+
+            $originalCondition = $this->normalizeCondition($data['condition']);
+            if ($originalCondition === null) {
+                return [
+                    'success' => false,
+                    'message' => 'Kondisi alat tidak valid'
+                ];
+            }
+
+            $transferLocation = isset($data['transfer_location']) ? trim((string) $data['transfer_location']) : null;
+            if ($transferLocation === '') {
+                $transferLocation = null;
+            }
+
+            if ($originalCondition === 'not_returned' && (empty($data['transfer_to_user_id']) || empty($transferLocation))) {
+                return [
+                    'success' => false,
+                    'message' => 'Kondisi Belum Dikembalikan wajib mengisi Perpindahan Alat dan Lokasi'
+                ];
+            }
+
+            $data['transfer_location'] = $transferLocation;
 
             $alreadyReturned = ReturnTransaction::where('borrowing_transaction_id', $data['borrowing_transaction_id'])
                 ->whereHas('details', function ($q) use ($data) {
-                    $q->where('equipment_id', $data['equipment_id']);
+                    $q->where('equipment_id', $data['equipment_id'])
+                        ->where('returned_condition', '!=', 'not_returned');
                 })
                 ->exists();
             if ($alreadyReturned) {
@@ -35,14 +60,18 @@ class ReturnService{
                 ];
             }
 
-            $originalCondition = $data['condition'];
+            $procedureCondition = match ($originalCondition) {
+                'damaged' => 'damaged',
+                'lost' => 'lost',
+                default => 'good',
+            };
 
             // Call stored procedure untuk return single equipment
             DB::statement('CALL sp_return_equipment(?, ?, ?, ?, ?, @transaction_code, @status)', [
                 $data['borrowing_transaction_id'],
                 $data['receiver_officer_id'],
                 $data['equipment_id'],
-                $originalCondition,
+                $procedureCondition,
                 $data['damage_description'] ?? null
             ]);
 
@@ -107,11 +136,24 @@ class ReturnService{
                             'lost_form_path' => $lostFormPath,
                             'returned_condition' => $originalCondition,
                             'damage_description' => $data['damage_description'] ?? $detail->damage_description,
-                            'is_damaged' => $originalCondition === 'damaged'
+                            'is_damaged' => $originalCondition === 'damaged',
+                            'transferred_to_user_id' => $originalCondition === 'not_returned'
+                                ? ($data['transfer_to_user_id'] ?? null)
+                                : null,
+                            'transfer_location' => $originalCondition === 'not_returned'
+                                ? $transferLocation
+                                : null,
                         ]);
                     }
 
-                    if (in_array($originalCondition, ['damaged', 'lost', 'other'], true)) {
+                    $this->syncEquipmentState((int) $data['equipment_id'], $originalCondition, $data);
+
+                    if ($originalCondition === 'not_returned') {
+                        BorrowingTransaction::where('id', $data['borrowing_transaction_id'])
+                            ->update(['status' => 'borrowed']);
+                    }
+
+                    if (in_array($originalCondition, ['damaged', 'lost'], true)) {
                         $this->notifyManager($transaction, $detail, $originalCondition, $damagePhotoPath, $lostFormPath);
                     }
                 }
@@ -203,6 +245,60 @@ class ReturnService{
             'receiverOfficer',
             'details.equipment'
         ])->find($id);
+    }
+
+    private function normalizeCondition(?string $condition): ?string
+    {
+        return match ($condition) {
+            'returned', 'damaged', 'lost', 'not_returned' => $condition,
+            'good' => 'returned',
+            'other' => 'not_returned',
+            default => null,
+        };
+    }
+
+    private function syncEquipmentState(int $equipmentId, string $condition, array $payload): void
+    {
+        $equipment = Equipment::find($equipmentId);
+        if (!$equipment) {
+            return;
+        }
+
+        $statusName = match ($condition) {
+            'returned' => 'Available',
+            'damaged' => 'Damaged',
+            'lost' => 'Lost',
+            'not_returned' => 'Borrowed',
+            default => 'Available',
+        };
+
+        $statusId = EquipmentStatus::where('status_name', $statusName)->value('id');
+
+        $conditionLabel = match ($condition) {
+            'returned' => 'Dikembalikan',
+            'damaged' => 'Rusak',
+            'lost' => 'Hilang',
+            'not_returned' => 'Belum Dikembalikan',
+            default => null,
+        };
+
+        $updateData = [
+            'condition_notes' => $conditionLabel,
+        ];
+
+        if ($statusId) {
+            $updateData['status_id'] = $statusId;
+        }
+
+        $transferLocation = isset($payload['transfer_location'])
+            ? trim((string) $payload['transfer_location'])
+            : null;
+
+        if ($condition === 'not_returned' && !empty($transferLocation)) {
+            $updateData['location'] = $transferLocation;
+        }
+
+        $equipment->update($updateData);
     }
 
     private function notifyManager($transaction, $detail, string $condition, $damagePhotoPath, $lostFormPath): void

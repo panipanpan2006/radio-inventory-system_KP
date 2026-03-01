@@ -71,14 +71,15 @@
                 <tbody>
                     @foreach($return->details as $detail)
                         @php
-                            $condition = $detail->returned_condition ?? 'good';
-                            if ($condition === 'other') {
-                                $condition = 'good';
-                            }
+                            $condition = $detail->returned_condition ?? 'returned';
                             $conditionLabel = match ($condition) {
-                                'damaged' => session('locale') === 'en' ? 'Damaged' : 'Rusak',
-                                'lost' => session('locale') === 'en' ? 'Lost' : 'Hilang',
-                                default => session('locale') === 'en' ? 'Good' : 'Baik'
+                                'good' => 'Dikembalikan',
+                                'other' => 'Belum Dikembalikan',
+                                'returned' => 'Dikembalikan',
+                                'damaged' => 'Rusak',
+                                'lost' => 'Hilang',
+                                'not_returned' => 'Belum Dikembalikan',
+                                default => 'Dikembalikan'
                             };
                         @endphp
                         <tr>

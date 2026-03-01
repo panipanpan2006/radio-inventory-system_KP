@@ -79,7 +79,7 @@ class NotificationController extends Controller
         }
 
         $issues = ReturnDetail::with(['returnTransaction.borrowingTransaction.borrower', 'equipment'])
-            ->whereIn('returned_condition', ['damaged', 'lost', 'other'])
+            ->whereIn('returned_condition', ['damaged', 'lost', 'not_returned'])
             ->latest('created_at')
             ->limit(10)
             ->get();
@@ -91,7 +91,7 @@ class NotificationController extends Controller
             $titleMap = [
                 'damaged' => 'Alat Rusak Dilaporkan',
                 'lost' => 'Alat Hilang Dilaporkan',
-                'other' => 'Status Lainnya Dilaporkan'
+                'not_returned' => 'Alat Belum Dikembalikan'
             ];
             $push([
                 'type' => 'issue',

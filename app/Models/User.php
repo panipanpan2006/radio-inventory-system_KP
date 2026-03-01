@@ -6,7 +6,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Endroid\QrCode\QrCode;
-use Endroid\QrCode\Writer\PngWriter;
+use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
@@ -15,7 +15,7 @@ class User extends Authenticatable{
     use HasApiTokens, Notifiable;
     protected $fillable = [
         'nik', 'name', 'email', 'password',
-        'role_id', 'is_active', 'phone', 'qr_code_path', 'qr_code_data', 'qr_refreshed_at', 'profile_photo_path'
+        'role_id', 'is_active', 'phone', 'qr_code_path', 'qr_code_data', 'qr_refreshed_at', 'profile_photo_path', 'custom_qr_path'
     ];
 
     protected $hidden = [
@@ -32,7 +32,8 @@ class User extends Authenticatable{
 
     protected $appends = [
         'qr_code_url',
-        'profile_photo_url'
+        'profile_photo_url',
+        'custom_qr_url'
     ];
 
     // Relationships
@@ -80,11 +81,11 @@ class User extends Authenticatable{
             $qrCode->setSize(300);
             $qrCode->setMargin(10);
 
-            $writer = new PngWriter();
+            $writer = new SvgWriter();
             $result = $writer->write($qrCode);
 
             // Save to storage
-            $fileName = "qr_user_{$this->id}_{$this->nik}.png";
+            $fileName = "qr_user_{$this->id}_{$this->nik}.svg";
             $path = "qr_codes/users/{$fileName}";
 
             Storage::disk('public')->put($path, $result->getString());
@@ -116,5 +117,9 @@ class User extends Authenticatable{
 
     public function getProfilePhotoUrlAttribute(){
         return $this->profile_photo_path ? Storage::url($this->profile_photo_path) : null;
+    }
+
+    public function getCustomQrUrlAttribute(){
+        return $this->custom_qr_path ? Storage::url($this->custom_qr_path) : null;
     }
 }

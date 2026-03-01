@@ -81,7 +81,7 @@
         </div>
 
         <div class="space-y-6">
-            <div class="bg-white rounded-lg shadow p-6 flex flex-col h-full max-h-[640px] overflow-hidden">
+            <div class="bg-white rounded-lg shadow p-6 flex flex-col h-full max-h-160 overflow-hidden">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-lg font-semibold text-gray-900">
                         <i class="fas fa-list mr-2 text-green-600"></i>{{ session('locale') === 'en' ? 'Current Borrowing' : 'Peminjaman Saat Ini' }}
@@ -108,8 +108,22 @@
     </div>
 </div>
 
+@php
+    $workerOptions = [];
+    foreach (($workers ?? collect()) as $worker) {
+        $workerOptions[] = [
+            'id' => $worker->id,
+            'name' => $worker->name,
+            'nik' => $worker->nik,
+            'email' => $worker->email,
+            'phone' => $worker->phone,
+        ];
+    }
+@endphp
+
 <script>
     const isEnglish = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
+    const allWorkers = @json($workerOptions);
     const selectedEquipment = new Map();
     let workerData = null;
 
@@ -124,22 +138,43 @@
                 <td class="py-2 px-3 text-gray-700">${eq.name}</td>
                 <td class="py-2 px-3 text-gray-600">${eq.type?.name || '-'}</td>
                 <td class="py-2 px-3 text-gray-600">${eq.status?.status_name || '-'}</td>
-                <td class="py-2 px-3">
-                    <button type="button" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700" onclick='addEquipment(${eq.id}, ${JSON.stringify(eq.code)}, ${JSON.stringify(eq.name)}, ${JSON.stringify(eq.type?.name || "-")})'>${isEnglish ? '+ Add' : '+ Tambah'}</button>
+                <td class="py-2 px-3 text-right">
+                    <button
+                        type="button"
+                        data-equipment-id="${Number(eq.id)}"
+                        class="px-3 py-1.5 rounded-lg text-sm ${selectedEquipment.has(Number(eq.id)) ? 'bg-gray-300 text-gray-700 cursor-not-allowed' : 'bg-green-600 text-white hover:bg-green-700'}"
+                        ${selectedEquipment.has(Number(eq.id)) ? 'disabled' : ''}
+                        onclick='addEquipment(${eq.id}, ${JSON.stringify(eq.code)}, ${JSON.stringify(eq.name)}, ${JSON.stringify(eq.type?.name || "-")}, this)'
+                    >${selectedEquipment.has(Number(eq.id)) ? (isEnglish ? 'Selected' : 'Terpilih') : (isEnglish ? 'Select' : 'Pilih')}</button>
                 </td>
             </tr>
         `).join('');
         document.getElementById('equipment-results').innerHTML = html;
     }
 
-    function addEquipment(id, code, name, type) {
+    function addEquipment(id, code, name, type, buttonEl = null) {
         if (selectedEquipment.has(id)) return;
         selectedEquipment.set(id, { id, code, name, type });
+
+        if (buttonEl) {
+            buttonEl.disabled = true;
+            buttonEl.className = 'px-3 py-1.5 rounded-lg text-sm bg-gray-300 text-gray-700 cursor-not-allowed';
+            buttonEl.textContent = isEnglish ? 'Selected' : 'Terpilih';
+        }
+
         renderSelectedEquipment();
     }
 
     function removeEquipment(id) {
         selectedEquipment.delete(id);
+
+        const tableButton = document.querySelector(`#equipment-results button[data-equipment-id="${Number(id)}"]`);
+        if (tableButton) {
+            tableButton.disabled = false;
+            tableButton.className = 'px-3 py-1.5 rounded-lg text-sm bg-green-600 text-white hover:bg-green-700';
+            tableButton.textContent = isEnglish ? 'Select' : 'Pilih';
+        }
+
         renderSelectedEquipment();
     }
 
@@ -217,10 +252,40 @@
 
     function loadWorkers(page = 1) {
         const search = document.getElementById('worker-search').value;
-        axios.get('/web-api/users', { params: { search, role_id: 4, is_active: 1, per_page: 8, page } })
-            .then(res => {
-                const paginator = res.data.data || {};
-                const items = paginator.data || [];
+        const perPage = 8;
+
+        if (Array.isArray(allWorkers) && allWorkers.length) {
+            const keyword = (search || '').trim().toLowerCase();
+            const filtered = allWorkers.filter(worker => {
+                const name = (worker.name || '').toLowerCase();
+                const nik = (worker.nik || '').toLowerCase();
+                return keyword === '' || name.includes(keyword) || nik.includes(keyword);
+            });
+
+            const lastPage = Math.max(1, Math.ceil(filtered.length / perPage));
+            const safePage = Math.min(Math.max(1, page), lastPage);
+            const start = (safePage - 1) * perPage;
+            const items = filtered.slice(start, start + perPage);
+
+            renderWorkerResults(items);
+            renderWorkerPagination({
+                current_page: safePage,
+                last_page: lastPage
+            });
+            return;
+        }
+
+        const params = { search, role_name: 'Pekerja', is_active: 1, per_page: 8, page };
+        const request = window.axios
+            ? window.axios.get('/web-api/users', { params }).then(response => response.data)
+            : fetch(`/web-api/users?${new URLSearchParams(params).toString()}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(response => response.json());
+
+        request
+            .then(payload => {
+                const paginator = payload?.data || {};
+                const items = paginator?.data || [];
                 renderWorkerResults(items);
                 renderWorkerPagination(paginator);
             })
