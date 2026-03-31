@@ -211,11 +211,21 @@
                 <td class="py-2 px-3 text-gray-700">${worker.name}</td>
                 <td class="py-2 px-3 text-gray-600">${worker.nik || '-'}</td>
                 <td class="py-2 px-3 text-right">
-                    <button type="button" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700" onclick='selectWorker(${worker.id}, ${JSON.stringify(worker.name)}, ${JSON.stringify(worker.nik || "-")})'>${isEnglish ? 'Select' : 'Pilih'}</button>
+                    <button type="button" data-worker-id="${Number(worker.id)}" class="px-3 py-1.5 rounded-lg text-sm ${workerData && Number(workerData.id) === Number(worker.id) ? 'bg-gray-300 text-gray-700 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700'}" ${workerData && Number(workerData.id) === Number(worker.id) ? 'disabled' : ''} onclick='selectWorker(${worker.id}, ${JSON.stringify(worker.name)}, ${JSON.stringify(worker.nik || "-")})'>${workerData && Number(workerData.id) === Number(worker.id) ? (isEnglish ? 'Selected' : 'Terpilih') : (isEnglish ? 'Select' : 'Pilih')}</button>
                 </td>
             </tr>
         `).join('');
         document.getElementById('worker-results').innerHTML = html;
+    }
+
+    function updateWorkerSelectionButtons(selectedId) {
+        document.querySelectorAll('#worker-results button[data-worker-id]').forEach(button => {
+            const workerId = Number(button.getAttribute('data-worker-id'));
+            const isSelected = Number.isFinite(workerId) && Number(selectedId) === workerId;
+            button.disabled = isSelected;
+            button.className = `px-3 py-1.5 rounded-lg text-sm ${isSelected ? 'bg-gray-300 text-gray-700 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700'}`;
+            button.textContent = isSelected ? (isEnglish ? 'Selected' : 'Terpilih') : (isEnglish ? 'Select' : 'Pilih');
+        });
     }
 
     function renderWorkerPagination(data) {
@@ -298,6 +308,7 @@
         workerData = { id, name, nik };
         document.getElementById('worker-name').textContent = name || '-';
         document.getElementById('worker-nik').textContent = nik || '-';
+        updateWorkerSelectionButtons(id);
         toggleSave();
     }
 
@@ -365,6 +376,7 @@
         workerData = null;
         document.getElementById('worker-name').textContent = '-';
         document.getElementById('worker-nik').textContent = '-';
+        updateWorkerSelectionButtons(null);
         toggleSave();
     });
 

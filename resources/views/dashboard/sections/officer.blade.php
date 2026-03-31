@@ -35,7 +35,7 @@
             <a href="{{ route('returns.create') }}" class="block w-full bg-green-600 text-white text-center py-2 rounded-lg hover:bg-green-700 transition text-sm font-medium">
                 <i class="fas fa-check mr-2"></i>{{ session('locale') === 'en' ? 'Process Return' : 'Proses Pengembalian' }}
             </a>
-            <a href="{{ route('equipment.index') }}" class="block w-full bg-purple-600 text-white text-center py-2 rounded-lg hover:bg-purple-700 transition text-sm font-medium">
+            <a href="{{ route('equipment.index') }}" class="block w-full bg-yellow-500 text-white text-center py-2 rounded-lg hover:bg-yellow-600 transition text-sm font-medium">
                 <i class="fas fa-boxes mr-2"></i>{{ session('locale') === 'en' ? 'Equipment Data' : 'Data Alat' }}
             </a>
         </div>

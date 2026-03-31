@@ -308,6 +308,7 @@ class DashboardService{
         return [
             'borrowings_today' => $borrowingsToday,
             'returns_today' => $returnsToday,
+            'available_equipment' => Equipment::where('status_id', 1)->count(),
             'damaged_equipment' => Equipment::where('status_id', 3)->count(),
             'borrowed_equipment' => Equipment::where('status_id', 2)->count()
         ];

@@ -138,11 +138,21 @@
                 <td class="py-2 px-3 text-gray-700">${worker.name}</td>
                 <td class="py-2 px-3 text-gray-600">${worker.nik || '-'}</td>
                 <td class="py-2 px-3 text-right">
-                    <button type="button" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700" onclick='selectWorker(${worker.id}, ${JSON.stringify(worker.name)}, ${JSON.stringify(worker.nik || "-")}, ${JSON.stringify(worker.email || "-")}, ${JSON.stringify(worker.phone || "-")})'>${isEnglish ? 'Select' : 'Pilih'}</button>
+                    <button type="button" data-worker-id="${Number(worker.id)}" class="px-3 py-1.5 rounded-lg text-sm ${selectedWorker && Number(selectedWorker.id) === Number(worker.id) ? 'bg-gray-300 text-gray-700 cursor-not-allowed' : 'bg-green-600 text-white hover:bg-green-700'}" ${selectedWorker && Number(selectedWorker.id) === Number(worker.id) ? 'disabled' : ''} onclick='selectWorker(${worker.id}, ${JSON.stringify(worker.name)}, ${JSON.stringify(worker.nik || "-")}, ${JSON.stringify(worker.email || "-")}, ${JSON.stringify(worker.phone || "-")})'>${selectedWorker && Number(selectedWorker.id) === Number(worker.id) ? (isEnglish ? 'Selected' : 'Terpilih') : (isEnglish ? 'Select' : 'Pilih')}</button>
                 </td>
             </tr>
         `).join('');
         document.getElementById('worker-results').innerHTML = html;
+    }
+
+    function updateWorkerSelectionButtons(selectedId) {
+        document.querySelectorAll('#worker-results button[data-worker-id]').forEach(button => {
+            const workerId = Number(button.getAttribute('data-worker-id'));
+            const isSelected = Number.isFinite(workerId) && Number(selectedId) === workerId;
+            button.disabled = isSelected;
+            button.className = `px-3 py-1.5 rounded-lg text-sm ${isSelected ? 'bg-gray-300 text-gray-700 cursor-not-allowed' : 'bg-green-600 text-white hover:bg-green-700'}`;
+            button.textContent = isSelected ? (isEnglish ? 'Selected' : 'Terpilih') : (isEnglish ? 'Select' : 'Pilih');
+        });
     }
 
     function renderWorkerPagination(data) {
@@ -238,9 +248,11 @@
             .then(payload => {
                 activeBorrowedItems = payload?.data || [];
                 renderBorrowedItems(activeBorrowedItems);
+                updateWorkerSelectionButtons(id);
             })
             .catch(() => {
                 borrowedItemsBody.innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-center text-red-500">${isEnglish ? 'Failed to load borrowed equipment.' : 'Gagal memuat alat yang dipinjam.'}</td></tr>`;
+                updateWorkerSelectionButtons(id);
             });
     }
 
@@ -252,6 +264,7 @@
         selectedBorrowedItems.clear();
         renderSelectedBorrowedItems();
         borrowedItemsBody.innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-center text-gray-500">${isEnglish ? 'Select worker first.' : 'Pilih pekerja terlebih dahulu.'}</td></tr>`;
+        updateWorkerSelectionButtons(null);
     }
 
     workerSearchBtn.addEventListener('click', () => loadWorkers(1));

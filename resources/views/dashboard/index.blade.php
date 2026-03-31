@@ -57,25 +57,25 @@
         </div>
     @elseif(auth()->user()->role->name === 'Petugas')
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowings Today' : 'Peminjaman Hari Ini' }}</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowings-today">{{ $officerSummary['borrowings_today'] ?? 0 }}</p>
-                    </div>
-                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-arrow-right-arrow-left text-blue-600 text-xl"></i>
-                    </div>
-                </div>
-            </div>
             <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Returns Today' : 'Pengembalian Hari Ini' }}</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-returns-today">{{ $officerSummary['returns_today'] ?? 0 }}</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Available Equipment' : 'Alat Tersedia' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-available-equipment">{{ $officerSummary['available_equipment'] ?? 0 }}</p>
                     </div>
                     <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-undo text-green-600 text-xl"></i>
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowed Equipment' : 'Alat Dipinjam' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowed-equipment">{{ $officerSummary['borrowed_equipment'] ?? 0 }}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-arrow-right-arrow-left text-yellow-600 text-xl"></i>
                     </div>
                 </div>
             </div>
@@ -90,14 +90,14 @@
                     </div>
                 </div>
             </div>
-            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
+            <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowed Equipment' : 'Alat Dipinjam' }}</p>
-                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowed-equipment">{{ $officerSummary['borrowed_equipment'] ?? 0 }}</p>
+                        <p class="text-gray-600 text-sm font-medium">{{ session('locale') === 'en' ? 'Borrowings Today' : 'Peminjaman Hari Ini' }}</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1" id="officer-borrowings-today">{{ $officerSummary['borrowings_today'] ?? 0 }}</p>
                     </div>
-                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-arrow-right-arrow-left text-yellow-600 text-xl"></i>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-arrow-right-arrow-left text-blue-600 text-xl"></i>
                     </div>
                 </div>
             </div>
@@ -188,12 +188,12 @@
                     if (damageEl) damageEl.textContent = worker.damage_count ?? 0;
                 } else if (isOfficer) {
                     const officer = data.officer_summary || {};
+                    const availableEquipmentEl = document.getElementById('officer-available-equipment');
                     const borrowingsEl = document.getElementById('officer-borrowings-today');
-                    const returnsEl = document.getElementById('officer-returns-today');
                     const damagedEl = document.getElementById('officer-damaged');
                     const borrowedEquipmentEl = document.getElementById('officer-borrowed-equipment');
+                    if (availableEquipmentEl) availableEquipmentEl.textContent = officer.available_equipment ?? 0;
                     if (borrowingsEl) borrowingsEl.textContent = officer.borrowings_today ?? 0;
-                    if (returnsEl) returnsEl.textContent = officer.returns_today ?? 0;
                     if (damagedEl) damagedEl.textContent = officer.damaged_equipment ?? 0;
                     if (borrowedEquipmentEl) borrowedEquipmentEl.textContent = officer.borrowed_equipment ?? 0;
                 } else {

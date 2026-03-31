@@ -41,7 +41,7 @@
         </div>
 
         <div class="space-y-6">
-            <div class="bg-white rounded-lg shadow p-6 flex flex-col h-full max-h-[640px] overflow-hidden">
+            <div class="bg-white rounded-lg shadow p-6 flex flex-col h-full max-h-160 overflow-hidden">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-lg font-semibold text-gray-900">
                         <i class="fas fa-list mr-2 text-green-600"></i>{{ session('locale') === 'en' ? 'Current Borrowing' : 'Peminjaman Saat Ini' }}
@@ -52,7 +52,7 @@
                     <span>{{ session('locale') === 'en' ? 'Name:' : 'Nama:' }} <span id="worker-name" class="font-semibold text-gray-700">-</span></span>
                     <span class="ml-4">NIK: <span id="worker-nik" class="font-semibold text-gray-700">-</span></span>
                 </div>
-                <div id="selected-equipment" class="text-sm text-gray-600 flex-1 overflow-y-auto pr-1"></div>
+                <div id="selected-equipment" class="text-sm text-gray-600 flex-1 overflow-y-auto pr-1">{{ session('locale') === 'en' ? 'No equipment selected.' : 'Belum ada alat dipilih.' }}</div>
                 <div class="mt-4 flex flex-col gap-2">
                     <button id="save-borrowing" type="button" class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed" disabled>
                         <span class="inline-flex items-center gap-2">
@@ -76,6 +76,12 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script>
     const isEnglish = "{{ session('locale') === 'en' ? '1' : '0' }}" === '1';
+    const qrAlertText = {
+        cameraFailed: isEnglish ? 'Camera failed to start.' : 'Kamera gagal dijalankan.',
+        invalidFormat: isEnglish ? 'Invalid QR format.' : 'Format QR tidak valid.',
+        invalidWorker: isEnglish ? 'QR does not belong to an active worker.' : 'QR bukan milik pekerja aktif.',
+        readWorkerFailed: isEnglish ? 'Failed to read worker QR.' : 'Gagal membaca QR pekerja.',
+    };
     const selectedEquipment = new Map();
     let borrowScanner = null;
     let workerData = null;
@@ -94,7 +100,7 @@
                 <td class="py-2 px-3 text-gray-600">${eq.type?.name || '-'}</td>
                 <td class="py-2 px-3 text-gray-600">${eq.status?.status_name || '-'}</td>
                 <td class="py-2 px-3">
-                    <button type="button" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700" onclick='addEquipment(${eq.id}, ${JSON.stringify(eq.code)}, ${JSON.stringify(eq.name)}, ${JSON.stringify(eq.type?.name || "-")})'>${isEnglish ? '+ Add' : '+ Tambah'}</button>
+                    <button type="button" data-equipment-id="${Number(eq.id)}" class="px-3 py-1.5 rounded-lg text-sm ${selectedEquipment.has(Number(eq.id)) ? 'bg-gray-300 text-gray-700 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700'}" ${selectedEquipment.has(Number(eq.id)) ? 'disabled' : ''} onclick='addEquipment(${eq.id}, ${JSON.stringify(eq.code)}, ${JSON.stringify(eq.name)}, ${JSON.stringify(eq.type?.name || "-")}, this)'>${selectedEquipment.has(Number(eq.id)) ? (isEnglish ? 'Selected' : 'Terpilih') : (isEnglish ? 'Select' : 'Pilih')}</button>
                 </td>
             </tr>
         `).join('');
@@ -147,14 +153,29 @@
             });
     }
 
-    function addEquipment(id, code, name, type) {
+    function addEquipment(id, code, name, type, buttonEl = null) {
         if (selectedEquipment.has(id)) return;
         selectedEquipment.set(id, { id, code, name, type });
+
+        if (buttonEl) {
+            buttonEl.disabled = true;
+            buttonEl.className = 'px-3 py-1.5 rounded-lg text-sm bg-gray-300 text-gray-700 cursor-not-allowed';
+            buttonEl.textContent = isEnglish ? 'Selected' : 'Terpilih';
+        }
+
         renderSelectedEquipment();
     }
 
     function removeEquipment(id) {
         selectedEquipment.delete(id);
+
+        const tableButton = document.querySelector(`#equipment-results button[data-equipment-id="${Number(id)}"]`);
+        if (tableButton) {
+            tableButton.disabled = false;
+            tableButton.className = 'px-3 py-1.5 rounded-lg text-sm bg-blue-600 text-white hover:bg-blue-700';
+            tableButton.textContent = isEnglish ? 'Select' : 'Pilih';
+        }
+
         renderSelectedEquipment();
     }
 
@@ -194,9 +215,11 @@
     }
 
     let scanning = false;
-    document.getElementById('start-scan').addEventListener('click', () => {
+    document.getElementById('start-scan').addEventListener('click', async () => {
         if (scanning) {
-            if (borrowScanner) borrowScanner.stop();
+            if (borrowScanner) {
+                await borrowScanner.stop().catch(() => null);
+            }
             scanning = false;
             document.getElementById('scan-label').textContent = isEnglish ? 'Scan Worker QR' : 'Scan QR Pekerja';
             return;
@@ -206,11 +229,17 @@
         }
         scanning = true;
         document.getElementById('scan-label').textContent = isEnglish ? 'Stop Scanning' : 'Stop Scan';
-        borrowScanner.start(
-            { facingMode: 'environment' },
-            { fps: 10, qrbox: getQrBoxSize() },
-            onBorrowScanSuccess
-        );
+        try {
+            await borrowScanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: getQrBoxSize() },
+                onBorrowScanSuccess
+            );
+        } catch (error) {
+            scanning = false;
+            document.getElementById('scan-label').textContent = isEnglish ? 'Scan Worker QR' : 'Scan QR Pekerja';
+            alert(qrAlertText.cameraFailed);
+        }
     });
 
     function onBorrowScanSuccess(decodedText) {
@@ -220,7 +249,7 @@
         const now = Date.now();
         const raw = String(decodedText || '').trim();
         if (!raw) {
-            alert(isEnglish ? 'Invalid QR format.' : 'Format QR tidak valid.');
+            alert(qrAlertText.invalidFormat);
             return;
         }
         if (raw === lastScanValue && (now - lastScanAt) < 10000) {
@@ -232,7 +261,7 @@
             .then(res => {
                 const user = res.data.data;
                 if (!user.is_active || user.role.name !== 'Pekerja') {
-                    alert(isEnglish ? 'QR does not belong to an active worker.' : 'QR bukan milik pekerja aktif.');
+                    alert(qrAlertText.invalidWorker);
                     return;
                 }
                 workerData = user;
@@ -240,7 +269,7 @@
                 document.getElementById('worker-nik').textContent = user.nik;
                 toggleSave();
             })
-                .catch(() => alert(isEnglish ? 'Failed to read worker QR.' : 'Gagal membaca QR pekerja.'));
+                .catch(() => alert(qrAlertText.readWorkerFailed));
     }
 
     document.getElementById('save-borrowing').addEventListener('click', () => {
